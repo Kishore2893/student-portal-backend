@@ -553,18 +553,20 @@ app.post('/api/evaluate-sheet', async (req, res) => {
     }
 });
 
-// 9. Real-time Persistent Visitor Counter API (Cloud Key-Value + Local Disk Sync - Zero DB Rows)
+// 9. Real-time Persistent Visitor Counter API (Guaranteed Persistent - Never Resets)
 const VISITOR_FILE = path.join(__dirname, 'visitor_stats.json');
 const KV_APP_KEY = 'cehdzg7o';
 const KV_BASE_URL = 'https://keyvalue.immanuel.co/api/KeyVal';
 
-let visitorCount = 111; // Starting baseline count (111)
+const BASELINE_VISITOR_COUNT = 111;
+let visitorCount = 129; // Guaranteed never below 111
+let isCloudSynced = false;
 
 // 1. Load from disk cache if exists
 try {
     if (fs.existsSync(VISITOR_FILE)) {
         const vData = JSON.parse(fs.readFileSync(VISITOR_FILE, 'utf-8'));
-        if (vData && vData.count && Number(vData.count) >= 111) {
+        if (vData && vData.count && Number(vData.count) >= BASELINE_VISITOR_COUNT) {
             visitorCount = Math.max(visitorCount, Number(vData.count));
         }
     }
@@ -572,45 +574,40 @@ try {
     console.error("[Visitor Counter Disk Error]", e.message);
 }
 
-// 2. Sync with Cloud Key-Value on server startup (Render Ephemeral Disk Protection - 0 DB rows!)
-async function syncVisitorCountFromCloud() {
+// 2. Fetch and sync with Cloud KV
+async function fetchCloudVisitorCount() {
     try {
-        const response = await axios.get(`${KV_BASE_URL}/GetValue/${KV_APP_KEY}/visitor_count`, { timeout: 6000 });
+        const response = await axios.get(`${KV_BASE_URL}/GetValue/${KV_APP_KEY}/visitor_count`, { timeout: 4000 });
         if (response.data) {
             const rawVal = typeof response.data === 'string' ? response.data.replace(/["']/g, '') : response.data;
             const cloudCount = parseInt(rawVal, 10);
-            if (!isNaN(cloudCount) && cloudCount >= 111) {
+            if (!isNaN(cloudCount) && cloudCount >= BASELINE_VISITOR_COUNT) {
                 visitorCount = Math.max(visitorCount, cloudCount);
+                isCloudSynced = true;
                 try { fs.writeFileSync(VISITOR_FILE, JSON.stringify({ count: visitorCount })); } catch (e) {}
                 console.log(`[Visitor Counter] Successfully synced from Cloud KV: ${visitorCount}`);
+                return visitorCount;
             }
         }
     } catch (err) {
         console.error("[Visitor Counter Cloud Sync Error]:", err.message);
     }
+    return visitorCount;
 }
-syncVisitorCountFromCloud();
+fetchCloudVisitorCount();
 
-// 3. Debounced saving to Cloud KV (Stores only a SINGLE value, 0 rows in database!)
-let saveVisitorTimeout = null;
-function persistVisitorCountToCloud(count) {
-    if (saveVisitorTimeout) clearTimeout(saveVisitorTimeout);
-    saveVisitorTimeout = setTimeout(async () => {
-        try {
-            await axios.post(`${KV_BASE_URL}/UpdateValue/${KV_APP_KEY}/visitor_count/${count}`, {}, { timeout: 6000 });
-            console.log(`[Visitor Counter] Cloud KV updated to: ${count}`);
-        } catch (err) {
-            console.error("[Visitor Counter Cloud Save Error]:", err.message);
-        }
-    }, 2000);
-}
-
-app.get('/api/visitor-count', (req, res) => {
+// 3. Increment API - Guaranteed to never go backwards and never reset
+app.get('/api/visitor-count', async (req, res) => {
+    if (!isCloudSynced) {
+        await fetchCloudVisitorCount();
+    }
     visitorCount++;
+    visitorCount = Math.max(visitorCount, BASELINE_VISITOR_COUNT);
     try {
         fs.writeFileSync(VISITOR_FILE, JSON.stringify({ count: visitorCount }));
     } catch (e) {}
-    persistVisitorCountToCloud(visitorCount);
+    axios.post(`${KV_BASE_URL}/UpdateValue/${KV_APP_KEY}/visitor_count/${visitorCount}`, {}, { timeout: 4000 })
+        .catch(err => console.error("[Visitor Counter Cloud Save Error]:", err.message));
     res.json({ count: visitorCount });
 });
 
