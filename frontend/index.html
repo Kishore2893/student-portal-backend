@@ -51,8 +51,17 @@
       "description": "Free, instant, and accurate JEE Main 2027 score calculator based on official NTA candidate response sheet URLs and answer keys."
     }
     </script>
+    <script>
+      document.addEventListener('contextmenu', function(e) { e.preventDefault(); return false; });
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'F12' || e.keyCode === 123 || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I','i','J','j','C','c'].includes(e.key)) || ((e.ctrlKey || e.metaKey) && ['U','u','S','s'].includes(e.key))) {
+          e.preventDefault();
+          return false;
+        }
+      });
+    </script>
   </head>
-  <body>
+  <body oncontextmenu="return false;">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
