@@ -10,7 +10,6 @@ const { handleLoginAlert, handleScoreEvaluationAlert } = require('./tracker');
 
 const app = express();
 
-// 1. మిడిల్వేర్ మరియు CORS సెట్టింగ్స్
 app.use(express.json());
 app.use(cors({
     origin: '*',
@@ -18,7 +17,6 @@ app.use(cors({
     allowedHeaders: ['Content-Type', 'Accept']
 }));
 
-// 2. స్టాటిక్ ఫోల్డర్స్ కాన్ఫిగరేషన్
 app.use('/jee-main', express.static(path.join(__dirname, 'jee-main')));
 app.use('/jee-advanced', express.static(path.join(__dirname, 'jee-advanced')));
 app.use('/tg-eapcet', express.static(path.join(__dirname, 'tg-eapcet')));
@@ -28,7 +26,6 @@ app.use('/public-docs', express.static(path.join(__dirname, 'public-docs')));
 app.use('/photos', express.static(path.join(__dirname, 'photos')));
 app.use('/Signature', express.static(path.join(__dirname, 'Signature')));
 
-// ✍️ GitHub లో ఉన్న 'Signatures' ఫోల్డర్ కి exact mapping:
 app.use('/Signatures', express.static(path.join(__dirname, 'Signatures')));
 app.use('/signatures', express.static(path.join(__dirname, 'Signatures')));
 app.use('/Signature', express.static(path.join(__dirname, 'Signatures')));
@@ -48,13 +45,11 @@ app.use('/signature', express.static(path.join(__dirname, 'Signature')));
 app.use('/signature', express.static(path.join(__dirname, 'signature')));
 app.use('/Signature', express.static(path.join(__dirname, 'signatures')));
 
-// ఒకవేళ Signature ఫైల్ 'photos' లో ఉన్నా లేదా 'Signature' ఫోల్డర్ లో ఉన్నా ఆటోమేటిక్ గా దొరికేలా:
 app.use('/photos', express.static(path.join(__dirname, 'Signature')));
 app.use('/photos', express.static(path.join(__dirname, 'signatures')));
 app.use('/Signature', express.static(path.join(__dirname, 'photos')));
 app.use('/signatures', express.static(path.join(__dirname, 'photos')));
 
-// 3. ఎక్సెల్ నుండి విద్యార్థుల డేటాను లోడ్ చేసే ఫంక్షన్
 function loadStudentDatabase() {
     try {
         const excelPath = path.join(__dirname, 'students.xlsx');
@@ -175,7 +170,49 @@ function saveEvaluationToCache(url, result) {
     }
 }
 
-// 4. విద్యార్థి లాగిన్ API రౌట్
+// 3.3 Dynamic Answer Key Status API (Checks Disk Key / Manual Toggle)
+const KEY_STATUS_FILE = path.join(__dirname, 'key_status.json');
+
+function getAnswerKeyStatus() {
+    checkAndLoadMasterKey();
+    const keyCount = Object.keys(MASTER_KEY_MAP).length;
+
+    // Optional override configuration from key_status.json
+    if (fs.existsSync(KEY_STATUS_FILE)) {
+        try {
+            const raw = fs.readFileSync(KEY_STATUS_FILE, 'utf-8');
+            const config = JSON.parse(raw);
+            if (typeof config.isKeyAvailable === 'boolean') {
+                return {
+                    available: config.isKeyAvailable,
+                    questionCount: keyCount,
+                    isManualOverride: true
+                };
+            }
+        } catch (e) {
+            console.error("[Key Status Config Error]", e.message);
+        }
+    }
+
+    // Default automatic detection: true if key file exists and has questions
+    return {
+        available: keyCount > 0,
+        questionCount: keyCount,
+        isManualOverride: false
+    };
+}
+
+app.get('/api/check-key-status', (req, res) => {
+    const status = getAnswerKeyStatus();
+    res.json({
+        available: status.available,
+        questionCount: status.questionCount,
+        message: status.available 
+            ? "Official NTA Answer Key is available and active." 
+            : "Official NTA Answer Key not uploaded yet."
+    });
+});
+
 app.post('/api/student-login', (req, res) => {
     const { admissionNumber, mobileNumber } = req.body;
 
@@ -202,7 +239,6 @@ app.post('/api/student-login', (req, res) => {
     });
 });
 
-// 5. డైనమిక్ డాక్యుమెంట్ డౌన్లోడ్ API రౌట్
 app.post('/api/download-doc', (req, res) => {
     const { admissionNumber, examType, docType, subOption } = req.body;
     const reqAdmissionNum = String(admissionNumber || '').replace(/[^0-9]/g, '').trim();
@@ -240,7 +276,6 @@ app.post('/api/download-doc', (req, res) => {
     res.download(filePath, `${reqAdmissionNum}.pdf`);
 });
 
-// 6. పబ్లిక్ నోటీసుల PDF ఫైల్స్ డౌన్లోడ్ రౌట్
 app.get('/public-docs/:fileName', (req, res) => {
     const fileName = req.params.fileName;
     const filePath = path.join(__dirname, 'public-docs', fileName);
@@ -254,7 +289,6 @@ app.get('/public-docs/:fileName', (req, res) => {
     fs.createReadStream(filePath).pipe(res);
 });
 
-// 7. డైనమిక్ PDF ఫైల్ డౌన్లోడ్ రౌట్ (అడ్మిషన్ నంబర్ లేదా నేరుగా ఫైల్ పేరుతో)
 app.get('/:filename', (req, res, next) => {
     if (!req.params.filename.endsWith('.pdf')) return next();
 
@@ -325,8 +359,12 @@ app.post('/api/evaluate-sheet', async (req, res) => {
         };
 
         // C. JEE Master Key (From RAM Cache - 0ms Disk Read)
-        if (!MASTER_KEY_MAP || Object.keys(MASTER_KEY_MAP).length === 0) {
-            return res.status(500).json({ success: false, message: "JEE_Master_Key.xlsx file not found on server!" });
+        const keyStatus = getAnswerKeyStatus();
+        if (!keyStatus.available || !MASTER_KEY_MAP || Object.keys(MASTER_KEY_MAP).length === 0) {
+            return res.status(400).json({ 
+                success: false, 
+                message: "Official NTA Answer Key is not uploaded yet! Please check back soon." 
+            });
         }
 
         let totalMarks = 0;
@@ -334,7 +372,6 @@ app.post('/api/evaluate-sheet', async (req, res) => {
         let wrongCount = 0;
         let unattemptedCount = 0;
 
-        // 🔥 కొత్తగా Q.ID అండ్ స్టేటస్ స్టోర్ చేయడానికి 'questions' ఆరే ని యాడ్ చేశాను 🔥
         let subjects = {
             Mathematics: { secAPositive: 0, secANegative: 0, secATotal: 0, secBPositive: 0, secBNegative: 0, secBTotal: 0, totalMarks: 0, questions: [], correct: 0, wrong: 0, unattempted: 0 },
             Physics: { secAPositive: 0, secANegative: 0, secATotal: 0, secBPositive: 0, secBNegative: 0, secBTotal: 0, totalMarks: 0, questions: [], correct: 0, wrong: 0, unattempted: 0 },
@@ -345,11 +382,9 @@ app.post('/api/evaluate-sheet', async (req, res) => {
         let isSectionB = false;
         const processedQuestions = new Set();
 
-        // D. రెస్పాన్స్ షీట్ స్కాన్ చేయడం
         $(".main-info-pnl, .section-start, .section-cnt, table, div").each((idx, el) => {
             const blockText = $(el).text() || "";
 
-            // సబ్జెక్ట్ & సెక్షన్ ట్రాకింగ్
             if (/Mathematics\s*Section\s*A/i.test(blockText)) { currentSub = "Mathematics"; isSectionB = false; }
             else if (/Mathematics\s*Section\s*B/i.test(blockText)) { currentSub = "Mathematics"; isSectionB = true; }
             else if (/Physics\s*Section\s*A/i.test(blockText)) { currentSub = "Physics"; isSectionB = false; }
@@ -394,11 +429,9 @@ app.post('/api/evaluate-sheet', async (req, res) => {
                 if (!qId || processedQuestions.has(qId)) return;
                 processedQuestions.add(qId);
 
-                // మాస్టర్ కీ మ్యాచింగ్
                 let keyInfo = MASTER_KEY_MAP[qId] || Object.entries(MASTER_KEY_MAP).find(([k]) => qId.includes(k) || k.includes(qId))?.[1];
                 if (!keyInfo) return;
 
-                // 🌟 1. DROP ప్రశ్న అయితే అందరికీ +4 బోనస్
                 if (keyInfo.isDrop) {
                     totalMarks += 4;
                     correctCount++;
@@ -412,12 +445,10 @@ app.post('/api/evaluate-sheet', async (req, res) => {
                     }
                     subjects[currentSub].totalMarks += 4;
                     
-                    // 🔥 ఒరిజినల్ క్వశ్చన్ ఐడీ మరియు స్టేటస్ సేవ్ చేయడం 🔥
                     subjects[currentSub].questions.push({ questionId: qId, status: "Correct" });
                     return;
                 }
 
-                // 🌟 2. NTA అటెంప్ట్ రూల్
                 let isAttempted = false;
                 let studentOptionId = '--';
                 let chosenAnswer = '--';
@@ -434,17 +465,14 @@ app.post('/api/evaluate-sheet', async (req, res) => {
                     }
                 }
 
-                // అటెంప్ట్ చేయనివి (0 మార్కులు)
                 if (!isAttempted) {
                     unattemptedCount++;
                     subjects[currentSub].unattempted++;
                     
-                    // 🔥 ఒరిజినల్ క్వశ్చన్ ఐడీ మరియు స్టేటస్ సేవ్ చేయడం 🔥
                     subjects[currentSub].questions.push({ questionId: qId, status: "Unattempted" });
                     return;
                 }
 
-                // 3. కరెక్ట్ ఆన్సర్ వెరిఫికేషన్ (డెసిమల్స్ & స్ట్రింగ్స్ సపోర్ట్)
                 let isCorrect = false;
 
                 if (isSectionB) {
@@ -470,7 +498,6 @@ app.post('/api/evaluate-sheet', async (req, res) => {
                     isCorrect = keyInfo.keys.some(key => key.trim() === studentOptionId.trim());
                 }
 
-                // 4. మార్కింగ్ కేటాయింపు (+4 లేదా -1)
                 if (isCorrect) {
                     totalMarks += 4;
                     correctCount++;
@@ -484,7 +511,6 @@ app.post('/api/evaluate-sheet', async (req, res) => {
                     }
                     subjects[currentSub].totalMarks += 4;
                     
-                    // 🔥 ఒరిజినల్ క్వశ్చన్ ఐడీ మరియు స్టేటస్ సేవ్ చేయడం 🔥
                     subjects[currentSub].questions.push({ questionId: qId, status: "Correct" });
                 } else {
                     totalMarks -= 1;
@@ -499,7 +525,6 @@ app.post('/api/evaluate-sheet', async (req, res) => {
                     }
                     subjects[currentSub].totalMarks -= 1;
                     
-                    // 🔥 ఒరిజినల్ క్వశ్చన్ ఐడీ మరియు స్టేటస్ సేవ్ చేయడం 🔥
                     subjects[currentSub].questions.push({ questionId: qId, status: "Wrong" });
                 }
             }
@@ -520,7 +545,6 @@ app.post('/api/evaluate-sheet', async (req, res) => {
         // Save to cache for instant 0s result on repeated evaluations
         saveEvaluationToCache(cleanUrl, resultData);
 
-        // E. ఫైనల్ రెస్పాన్స్
         res.json(resultData);
 
     } catch (error) {
