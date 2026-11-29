@@ -542,11 +542,8 @@ const renderExamIcon = (exam, isActive) => {
   }
 };
 
-const autoBuildDate = import.meta.env?.VITE_BUILD_DATE || (() => {
-  const d = new Date();
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return `${String(d.getDate()).padStart(2, '0')}-${months[d.getMonth()]}-${d.getFullYear()}`;
-})();
+// 📅 Last Updated Date: Updated only when website code is modified
+const autoBuildDate = "29-Nov-2026";
 
 function App() {
   const [admissionNumber, setAdmissionNumber] = useState('');
@@ -561,6 +558,7 @@ function App() {
   const [scoreData, setScoreData] = useState(null);
   const [evaluatorLoading, setEvaluatorLoading] = useState(false);
   const [evaluatorError, setEvaluatorError] = useState('');
+  const [isKeyAvailable, setIsKeyAvailable] = useState(false);
 
   const [showUrlError, setShowUrlError] = useState(false);
   const [showServerBusyModal, setShowServerBusyModal] = useState(false);
@@ -575,6 +573,20 @@ function App() {
     const parsed = saved ? parseInt(saved, 10) : 0;
     return (parsed >= 111 && parsed < 1000000) ? parsed : 111;
   });
+
+  // 🔑 Check NTA Answer Key Availability Status Dynamically
+  useEffect(() => {
+    fetch('https://student-portal-backend-vo2b.onrender.com/api/check-key-status')
+      .then(res => res.json())
+      .then(data => {
+        if (data && typeof data.available === 'boolean') {
+          setIsKeyAvailable(data.available);
+        }
+      })
+      .catch(err => {
+        console.log('[Key Status] Backend unreachable or key not uploaded yet:', err);
+      });
+  }, []);
 
   useEffect(() => {
     fetch('https://student-portal-backend-vo2b.onrender.com/api/visitor-count')
@@ -776,6 +788,10 @@ function App() {
   };
 
   const handleEvaluate = async () => {
+    if (!isKeyAvailable) {
+      setEvaluatorError("Official NTA Answer Key is not available yet. Please check back soon!");
+      return;
+    }
     setEvaluatorError('');
     if (!responseUrl.trim()) {
       setEvaluatorError("Please paste the official Response Sheet URL to proceed!");
@@ -1138,9 +1154,11 @@ function App() {
         .modern-card:hover { transform: translateY(-3px); box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.12); }
         .modern-input { width: 100%; padding: 13px 16px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 15px; color: #1e293b; background-color: #f8fafc; outline: none; transition: all 0.2s ease; box-sizing: border-box; }
         .modern-input:focus { border-color: #2563eb !important; background-color: #ffffff !important; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15) !important; }
+        .modern-input:disabled { background-color: #f1f5f9 !important; border-color: #cbd5e1 !important; color: #94a3b8 !important; cursor: not-allowed !important; }
         .btn-primary { padding: 14px; background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #ffffff; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35); }
         .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #1e40af, #1d4ed8); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(37, 99, 235, 0.45); }
-        .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+        .btn-primary:disabled { opacity: 0.85; cursor: not-allowed; }
+        .btn-locked { background: linear-gradient(135deg, #94a3b8, #64748b) !important; color: #f8fafc !important; cursor: not-allowed !important; box-shadow: none !important; opacity: 0.9 !important; }
         
         .evaluator-card { display: flex; flex-direction: row; width: 100%; max-width: 1200px; margin: 0 auto; }
         
@@ -1331,13 +1349,28 @@ function App() {
                   <input 
                     type="text" 
                     className="modern-input"
-                    placeholder="Paste official response sheet url here..." 
+                    disabled={!isKeyAvailable || evaluatorLoading}
+                    placeholder={isKeyAvailable ? "Paste official response sheet url here..." : "⏳ Waiting for NTA Official Answer Key..."} 
                     value={responseUrl}
                     onChange={handleUrlChange}
+                    style={
+                      !isKeyAvailable 
+                        ? { 
+                            backgroundColor: '#f1f5f9', 
+                            cursor: 'not-allowed', 
+                            color: '#64748b',
+                            borderColor: '#cbd5e1'
+                          } 
+                        : {}
+                    }
                   />
                   
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#64748b', fontSize: '13px', marginLeft: '4px' }}>
-                    <span>ℹ️ Supports official NTA candidate response sheet url's.</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: isKeyAvailable ? '#64748b' : '#b45309', fontSize: '13px', marginLeft: '4px', fontWeight: isKeyAvailable ? '400' : '600' }}>
+                    {isKeyAvailable ? (
+                      <span>ℹ️ Supports official NTA candidate response sheet url's.</span>
+                    ) : (
+                      <span>ℹ️ Official NTA Answer Key విడుదలైన వెంటనే ఈ టూల్ ఆటోమేటిక్‌గా ఓపెన్ అవుతుంది.</span>
+                    )}
                   </div>
 
                   {evaluatorError && (
@@ -1348,11 +1381,22 @@ function App() {
 
                   <button 
                     onClick={handleEvaluate}
-                    disabled={evaluatorLoading}
-                    className="btn-primary evaluator-btn"
-                    style={evaluatorLoading ? { opacity: 0.65, cursor: 'not-allowed' } : {}}
+                    disabled={!isKeyAvailable || evaluatorLoading}
+                    className={`btn-primary evaluator-btn ${!isKeyAvailable ? 'btn-locked' : ''}`}
+                    style={
+                      !isKeyAvailable
+                        ? { 
+                            background: 'linear-gradient(135deg, #94a3b8, #64748b)', 
+                            cursor: 'not-allowed', 
+                            boxShadow: 'none',
+                            opacity: 0.9 
+                          }
+                        : evaluatorLoading
+                        ? { opacity: 0.65, cursor: 'not-allowed' }
+                        : {}
+                    }
                   >
-                    📊 View Result
+                    {evaluatorLoading ? "⏳ Calculating..." : !isKeyAvailable ? "⏳ Coming Soon..." : "📊 View Result"}
                   </button>
                 </div>
               </div>
