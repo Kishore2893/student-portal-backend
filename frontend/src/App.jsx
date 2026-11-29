@@ -568,10 +568,11 @@ function App() {
   const [showNotAvailableModal, setShowNotAvailableModal] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
+  const BASELINE_COUNT = 111;
   const [visitorCount, setVisitorCount] = useState(() => {
     const saved = localStorage.getItem('portal_visitor_count');
     const parsed = saved ? parseInt(saved, 10) : 0;
-    return (parsed >= 111 && parsed < 1000000) ? parsed : 111;
+    return (parsed >= BASELINE_COUNT && parsed < 1000000) ? parsed : 129;
   });
 
   // 🔑 Check NTA Answer Key Availability Status Dynamically
@@ -589,38 +590,61 @@ function App() {
   }, []);
 
   useEffect(() => {
-    fetch('https://student-portal-backend-vo2b.onrender.com/api/visitor-count')
-      .then(res => res.json())
-      .then(data => {
-        if (data && data.count) {
-          setVisitorCount(data.count);
-          localStorage.setItem('portal_visitor_count', data.count.toString());
-        }
-      })
-      .catch(async () => {
-        // ☁️ Direct Cloud KV Fallback if backend is asleep or restarting (Zero DB rows!)
-        try {
-          const kvRes = await fetch('https://keyvalue.immanuel.co/api/KeyVal/GetValue/cehdzg7o/visitor_count');
-          const kvText = await kvRes.text();
-          const rawVal = kvText ? kvText.replace(/["']/g, '') : '';
-          const kvCount = parseInt(rawVal, 10);
-          if (!isNaN(kvCount) && kvCount >= 111) {
+    let isMounted = true;
+
+    const syncVisitor = async () => {
+      // 1. Try Render backend with 3.5s timeout
+      try {
+        const controller = new AbortController();
+        const tid = setTimeout(() => controller.abort(), 3500);
+        const res = await fetch('https://student-portal-backend-vo2b.onrender.com/api/visitor-count', { signal: controller.signal });
+        clearTimeout(tid);
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.count && isMounted) {
             setVisitorCount(prev => {
-              const next = Math.max(kvCount, prev || 0);
+              const next = Math.max(prev || 0, data.count, BASELINE_COUNT);
               localStorage.setItem('portal_visitor_count', next.toString());
               return next;
             });
             return;
           }
-        } catch (e) {}
+        }
+      } catch (e) {
+        // Backend sleeping/restarting, fetch directly from Cloud KV
+      }
 
-        // Local fallback increment
+      // 2. Direct Cloud KV Fallback (Instant 0s fallback, active even if Render sleeps)
+      try {
+        const kvRes = await fetch('https://keyvalue.immanuel.co/api/KeyVal/GetValue/cehdzg7o/visitor_count');
+        const kvText = await kvRes.text();
+        const rawVal = kvText ? kvText.replace(/["']/g, '') : '';
+        const cloudCount = parseInt(rawVal, 10);
+        if (!isNaN(cloudCount) && cloudCount >= BASELINE_COUNT && isMounted) {
+          const next = cloudCount + 1;
+          setVisitorCount(prev => {
+            const finalVal = Math.max(prev || 0, next, BASELINE_COUNT);
+            localStorage.setItem('portal_visitor_count', finalVal.toString());
+            return finalVal;
+          });
+          fetch(`https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/cehdzg7o/visitor_count/${next}`, { method: 'POST' }).catch(() => {});
+          return;
+        }
+      } catch (e) {}
+
+      // 3. Fallback increment
+      if (isMounted) {
         setVisitorCount(prev => {
-          const next = prev + 1;
+          const next = Math.max((prev || BASELINE_COUNT) + 1, BASELINE_COUNT);
           localStorage.setItem('portal_visitor_count', next.toString());
           return next;
         });
-      });
+      }
+    };
+
+    syncVisitor();
+    return () => { isMounted = false; };
   }, []);
 
   const [user, setUser] = useState(() => {
@@ -958,6 +982,23 @@ function App() {
     window.history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
 
+    // 🛡️ Security Protection: Block Right-Click, F12, Ctrl+Shift+I/J/C, and Ctrl+U/S
+    const handleContextMenu = (e) => e.preventDefault();
+    const handleKeyDown = (e) => {
+      if (
+        e.key === 'F12' || 
+        e.keyCode === 123 || 
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I', 'i', 'J', 'j', 'C', 'c'].includes(e.key)) || 
+        ((e.ctrlKey || e.metaKey) && ['U', 'u', 'S', 's'].includes(e.key))
+      ) {
+        e.preventDefault();
+        return false;
+      }
+    };
+
+    document.addEventListener('contextmenu', handleContextMenu);
+    document.addEventListener('keydown', handleKeyDown);
+
     // 📡 Fetch live ticker news from Supabase
     const fetchTickerNews = async () => {
       try {
@@ -975,6 +1016,11 @@ function App() {
       }
     };
     fetchTickerNews();
+
+    return () => {
+      document.removeEventListener('contextmenu', handleContextMenu);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const handleLogin = async (e) => {
@@ -1365,11 +1411,11 @@ function App() {
                     }
                   />
                   
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: isKeyAvailable ? '#64748b' : '#b45309', fontSize: '13px', marginLeft: '4px', fontWeight: isKeyAvailable ? '400' : '600' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#64748b', fontSize: '13px', marginLeft: '4px' }}>
                     {isKeyAvailable ? (
                       <span>ℹ️ Supports official NTA candidate response sheet url's.</span>
                     ) : (
-                      <span>ℹ️ Official NTA Answer Key విడుదలైన వెంటనే ఈ టూల్ ఆటోమేటిక్‌గా ఓపెన్ అవుతుంది.</span>
+                      <span>ℹ️ Official NTA Answer Key not released yet.</span>
                     )}
                   </div>
 
