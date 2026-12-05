@@ -543,11 +543,12 @@ const renderExamIcon = (exam, isActive) => {
 };
 
 // 📅 Last Updated Date: Updated only when website code is modified
-const autoBuildDate = "29-Nov-2026";
+const autoBuildDate = "05-Dec-2026";
 
 function App() {
   const [admissionNumber, setAdmissionNumber] = useState('');
   const [mobileNumber, setMobileNumber] = useState('');
+  const [showMobileNumber, setShowMobileNumber] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   
@@ -839,7 +840,7 @@ function App() {
     setScoreData(null);
 
     const abortController = new AbortController();
-    const timeoutTimer = setTimeout(() => abortController.abort(), 6000);
+    const timeoutTimer = setTimeout(() => abortController.abort(), 90000);
 
     try {
       const response = await fetch(`https://student-portal-backend-vo2b.onrender.com/api/evaluate-sheet`, {
@@ -1044,7 +1045,8 @@ function App() {
       if (response.ok) { 
         setUser(data); 
         localStorage.setItem('examUser', JSON.stringify(data));
-        setShowLoginModal(false); 
+        setShowLoginModal(false);
+        setShowMobileNumber(false);
       } else { 
         setError(data.error || "Invalid Credentials"); 
         generateCaptcha();
@@ -1201,6 +1203,9 @@ function App() {
         .modern-input { width: 100%; padding: 13px 16px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 15px; color: #1e293b; background-color: #f8fafc; outline: none; transition: all 0.2s ease; box-sizing: border-box; }
         .modern-input:focus { border-color: #2563eb !important; background-color: #ffffff !important; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15) !important; }
         .modern-input:disabled { background-color: #f1f5f9 !important; border-color: #cbd5e1 !important; color: #94a3b8 !important; cursor: not-allowed !important; }
+        input[type="password"]::-ms-reveal, input[type="password"]::-ms-clear { display: none; }
+        .eye-toggle-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: none; padding: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #64748b; border-radius: 6px; transition: color 0.15s ease, background-color 0.15s ease; }
+        .eye-toggle-btn:hover { color: #2563eb; background-color: rgba(37, 99, 235, 0.08); }
         .btn-primary { padding: 14px; background: linear-gradient(135deg, #1d4ed8, #2563eb); color: #ffffff; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35); }
         .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #1e40af, #1d4ed8); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(37, 99, 235, 0.45); }
         .btn-primary:disabled { opacity: 0.85; cursor: not-allowed; }
@@ -2584,6 +2589,21 @@ function App() {
               Loading...
             </div>
           </div>
+
+          <div style={{
+            marginTop: '14px',
+            color: '#ffffff',
+            fontSize: '14px',
+            fontWeight: '600',
+            letterSpacing: '0.3px',
+            lineHeight: '1.55',
+            textAlign: 'center',
+            padding: '0 20px',
+            textShadow: '0 2px 10px rgba(0, 0, 0, 0.85), 0 0 14px rgba(56, 189, 248, 0.55)'
+          }}>
+            🔒 Please do not refresh this page or go back.<br />
+            Evaluating your Response sheet...
+          </div>
         </div>
       )}
 
@@ -2689,7 +2709,7 @@ function App() {
           <div className="modern-card" style={{ maxWidth: '460px', width: '100%', display: 'flex', flexDirection: 'column', position: 'relative' }}>
             
             <button 
-              onClick={() => setShowLoginModal(false)}
+              onClick={() => { setShowLoginModal(false); setShowMobileNumber(false); }}
               style={{ position: 'absolute', top: '15px', right: '15px', background: 'white', color: '#0f172a', border: 'none', width: '32px', height: '32px', borderRadius: '50%', fontSize: '16px', fontWeight: 'bold', cursor: 'pointer', zIndex: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(0,0,0,0.15)' }}
             >
               ✕
@@ -2726,14 +2746,37 @@ function App() {
                 <label style={{ display: 'block', marginBottom: '6px', fontWeight: '700', color: '#1e293b', fontSize: '13px' }}>
                   📱 Registered Mobile Number:
                 </label>
-                <input 
-                  type="password" 
-                  className="modern-input"
-                  value={mobileNumber} 
-                  onChange={(e) => setMobileNumber(e.target.value)} 
-                  required 
-                  placeholder="Enter 10-Digit Mobile Number" 
-                />
+                <div style={{ position: 'relative' }}>
+                  <input 
+                    type={showMobileNumber ? "text" : "password"}
+                    className="modern-input"
+                    style={{ paddingRight: '44px' }}
+                    value={mobileNumber} 
+                    onChange={(e) => setMobileNumber(e.target.value)} 
+                    required 
+                    placeholder="Enter 10-Digit Mobile Number" 
+                  />
+                  <button
+                    type="button"
+                    className="eye-toggle-btn"
+                    onClick={() => setShowMobileNumber(prev => !prev)}
+                    aria-label={showMobileNumber ? "Hide mobile number" : "Show mobile number"}
+                    title={showMobileNumber ? "Hide" : "Show"}
+                  >
+                    {showMobileNumber ? (
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                        <line x1="1" y1="1" x2="23" y2="23" />
+                      </svg>
+                    ) : (
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    )}
+                  </button>
+                </div>
               </div>
 
               <div style={{ marginBottom: '18px' }}>
