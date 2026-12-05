@@ -322,19 +322,39 @@ app.get('/:filename', (req, res, next) => {
 // =========================================================================
 // ─── 8. 🎯 JEE MAIN RESPONSE SHEET EVALUATOR API (100% NTA Accurate) ───
 // =========================================================================
-app.post('/api/evaluate-sheet', async (req, res) => {
-    const { url } = req.body;
-    if (!url) return res.status(400).json({ success: false, message: "Response sheet URL is required!" });
+const evaluationQueue = [];
+let isQueueProcessing = false;
 
-    // Check if key file was updated on disk, automatically reloads if modified
-    checkAndLoadMasterKey();
+async function processEvaluationQueue() {
+    if (isQueueProcessing) return;
+    isQueueProcessing = true;
 
-    const cleanUrl = url.trim();
+    try {
+        while (evaluationQueue.length > 0) {
+            const job = evaluationQueue.shift();
+            if (job.isDisconnected()) {
+                console.log(`[Queue] Skipped disconnected request for: ${job.cleanUrl}`);
+                continue;
+            }
+            try {
+                await job.run();
+            } catch (err) {
+                console.error("[Queue Job Error]", err.message);
+            }
+        }
+    } finally {
+        isQueueProcessing = false;
+    }
+}
 
-    // Instant 0-second cache check (serves repeated URLs in 0ms)
+async function evaluateSheetTask(req, res, url, cleanUrl) {
+    // Re-check 0-second cache in case an earlier queued request already evaluated this URL
     if (evaluationCache.has(cleanUrl)) {
-        console.log(`[Cache Hit - 0s] Instant result served for: ${cleanUrl}`);
-        return res.json(evaluationCache.get(cleanUrl));
+        console.log(`[Cache Hit - 0s] Instant result served from queue for: ${cleanUrl}`);
+        if (!res.headersSent && !res.writableEnded) {
+            res.json(evaluationCache.get(cleanUrl));
+        }
+        return;
     }
 
     try {
@@ -361,10 +381,13 @@ app.post('/api/evaluate-sheet', async (req, res) => {
         // C. JEE Master Key (From RAM Cache - 0ms Disk Read)
         const keyStatus = getAnswerKeyStatus();
         if (!keyStatus.available || !MASTER_KEY_MAP || Object.keys(MASTER_KEY_MAP).length === 0) {
-            return res.status(400).json({ 
-                success: false, 
-                message: "Official NTA Answer Key is not uploaded yet! Please check back soon." 
-            });
+            if (!res.headersSent && !res.writableEnded) {
+                res.status(400).json({ 
+                    success: false, 
+                    message: "Official NTA Answer Key is not uploaded yet! Please check back soon." 
+                });
+            }
+            return;
         }
 
         let totalMarks = 0;
@@ -545,12 +568,57 @@ app.post('/api/evaluate-sheet', async (req, res) => {
         // Save to cache for instant 0s result on repeated evaluations
         saveEvaluationToCache(cleanUrl, resultData);
 
-        res.json(resultData);
+        if (!res.headersSent && !res.writableEnded) {
+            res.json(resultData);
+        }
 
     } catch (error) {
         console.error("[Evaluation Error]", error.message);
-        res.status(500).json({ success: false, message: "An error while Processing Data.!" });
+        if (!res.headersSent && !res.writableEnded) {
+            res.status(500).json({ success: false, message: "An error while Processing Data.!" });
+        }
     }
+}
+
+app.post('/api/evaluate-sheet', (req, res) => {
+    const { url } = req.body;
+    if (!url) return res.status(400).json({ success: false, message: "Response sheet URL is required!" });
+
+    // Check if key file was updated on disk, automatically reloads if modified
+    checkAndLoadMasterKey();
+
+    const cleanUrl = url.trim();
+
+    // Instant 0-second cache check (serves repeated URLs from any device in 0ms without queuing)
+    if (evaluationCache.has(cleanUrl)) {
+        console.log(`[Cache Hit - 0s] Instant result served for: ${cleanUrl}`);
+        return res.json(evaluationCache.get(cleanUrl));
+    }
+
+    const keyStatus = getAnswerKeyStatus();
+    if (!keyStatus.available || !MASTER_KEY_MAP || Object.keys(MASTER_KEY_MAP).length === 0) {
+        return res.status(400).json({ 
+            success: false, 
+            message: "Official NTA Answer Key is not uploaded yet! Please check back soon." 
+        });
+    }
+
+    let clientDisconnected = false;
+    res.on('close', () => {
+        if (!res.writableEnded) {
+            clientDisconnected = true;
+        }
+    });
+
+    evaluationQueue.push({
+        cleanUrl,
+        enqueuedAt: Date.now(),
+        isDisconnected: () => clientDisconnected,
+        run: () => evaluateSheetTask(req, res, url, cleanUrl)
+    });
+
+    console.log(`[Queue] Enqueued request (Queue size: ${evaluationQueue.length}): ${cleanUrl}`);
+    processEvaluationQueue();
 });
 
 // 9. Real-time Persistent Visitor Counter API (Guaranteed Persistent - Never Resets)
