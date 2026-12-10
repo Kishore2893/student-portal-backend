@@ -140,11 +140,11 @@ const QuickGuideSection = () => {
           gap: 20px;
         }
         .guide-card {
-          background: #ffffff;
-          border: 1.5px solid #e2e8f0;
+          background: linear-gradient(135deg, #dce6fc 0%, #eff5ff 55%, #e3f1f4 100%);
+          border: 1.5px solid #8aa9eb;
           border-radius: 18px;
           padding: 22px 20px;
-          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.04);
+          box-shadow: 0 8px 22px -4px rgba(37, 99, 235, 0.10);
           transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
           display: flex;
           flex-direction: column;
@@ -187,6 +187,10 @@ const QuickGuideSection = () => {
           align-items: flex-start;
           gap: 10px;
           margin-bottom: 10px;
+          background: rgba(255, 255, 255, 0.88);
+          padding: 8px 10px;
+          border-radius: 10px;
+          border: 1px solid rgba(255, 255, 255, 0.95);
         }
         .guide-step-badge {
           background: #2563eb;
@@ -209,9 +213,9 @@ const QuickGuideSection = () => {
         }
         .guide-feat-pill {
           padding: 8px 12px;
-          background: #f8fafc;
-          border: 1px solid #f1f5f9;
-          border-radius: 8px;
+          background: rgba(255, 255, 255, 0.9);
+          border: 1px solid rgba(255, 255, 255, 0.95);
+          border-radius: 10px;
           font-size: 12px;
           color: #1e293b;
           margin-bottom: 8px;
@@ -237,7 +241,7 @@ const QuickGuideSection = () => {
         {/* Card 1: How to Calculate */}
         <div className="guide-card">
           <div className="guide-card-head">
-            <div className="guide-ico-wrap" style={{ background: '#eff6ff', border: '1px solid #bfdbfe' }}>📋</div>
+            <div className="guide-ico-wrap" style={{ background: '#ffffff', border: '1px solid #bfdbfe', boxShadow: '0 2px 6px rgba(37, 99, 235, 0.08)' }}>📋</div>
             <div>
               <div className="guide-card-title">How to Calculate?</div>
               <div className="guide-card-sub">Simple 3-step evaluation</div>
@@ -260,32 +264,32 @@ const QuickGuideSection = () => {
         {/* Card 2: Marking & Exam Pattern */}
         <div className="guide-card">
           <div className="guide-card-head">
-            <div className="guide-ico-wrap" style={{ background: '#f0fdf4', border: '1px solid #bbf7d0' }}>⚖️</div>
+            <div className="guide-ico-wrap" style={{ background: '#ffffff', border: '1px solid #bfdbfe', boxShadow: '0 2px 6px rgba(37, 99, 235, 0.08)' }}>⚖️</div>
             <div>
               <div className="guide-card-title">Marking & Exam Pattern</div>
               <div className="guide-card-sub">Official NTA JEE Pattern</div>
             </div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
-            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '7px', padding: '6px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ background: 'rgba(255, 255, 255, 0.9)', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '6px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ color: '#166534', fontWeight: 700, fontSize: '11.5px' }}>✓ Correct</span>
               <span style={{ background: '#22c55e', color: 'white', borderRadius: '4px', padding: '1px 6px', fontSize: '11px', fontWeight: 800 }}>+4</span>
             </div>
-            <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '7px', padding: '6px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ background: 'rgba(255, 255, 255, 0.9)', border: '1px solid #fecaca', borderRadius: '8px', padding: '6px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ color: '#991b1b', fontWeight: 700, fontSize: '11.5px' }}>✗ Wrong</span>
               <span style={{ background: '#ef4444', color: 'white', borderRadius: '4px', padding: '1px 6px', fontSize: '11px', fontWeight: 800 }}>-1</span>
             </div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', background: 'rgba(255, 255, 255, 0.9)', border: '1px solid rgba(255, 255, 255, 0.95)', borderRadius: '10px' }}>
               <div style={{ width: '26px', height: '26px', borderRadius: '8px', background: '#eff6ff', color: '#2563eb', fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>📚</div>
               <div style={{ fontSize: '12px', color: '#1e293b', lineHeight: 1.4 }}><b>Subjects:</b> Physics, Chemistry, Mathematics</div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', background: 'rgba(255, 255, 255, 0.9)', border: '1px solid rgba(255, 255, 255, 0.95)', borderRadius: '10px' }}>
               <div style={{ width: '26px', height: '26px', borderRadius: '8px', background: '#f0fdf4', color: '#16a34a', fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>📝</div>
               <div style={{ fontSize: '12px', color: '#1e293b', lineHeight: 1.4 }}><b>75 Questions:</b> 20 MCQs + 5 NV per Subject</div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', background: 'rgba(255, 255, 255, 0.9)', border: '1px solid rgba(255, 255, 255, 0.95)', borderRadius: '10px' }}>
               <div style={{ width: '26px', height: '26px', borderRadius: '8px', background: '#faf5ff', color: '#7c3aed', fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>⏱️</div>
               <div style={{ fontSize: '12px', color: '#1e293b', lineHeight: 1.4 }}><b>Exam Specs:</b> 300 Max Marks • 3 Hours Duration</div>
             </div>
@@ -295,7 +299,7 @@ const QuickGuideSection = () => {
         {/* Card 3: Key Features */}
         <div className="guide-card">
           <div className="guide-card-head">
-            <div className="guide-ico-wrap" style={{ background: '#faf5ff', border: '1px solid #e9d5ff' }}>🚀</div>
+            <div className="guide-ico-wrap" style={{ background: '#ffffff', border: '1px solid #bfdbfe', boxShadow: '0 2px 6px rgba(37, 99, 235, 0.08)' }}>🚀</div>
             <div>
               <div className="guide-card-title">Key Features</div>
               <div className="guide-card-sub">Fast, Safe & Accurate</div>
@@ -344,7 +348,7 @@ const FaqAccordion = () => {
 
   return (
     <section style={{ width: '100%', padding: '10px 4% 45px 4%', display: 'flex', justifyContent: 'center', boxSizing: 'border-box' }}>
-      <div className="faq-outer-box" style={{ width: '100%', maxWidth: '1200px', background: '#ffffff', border: '1.5px solid #e2e8f0', borderRadius: '24px', padding: '32px 28px', boxShadow: '0 10px 30px -5px rgba(0, 0, 0, 0.05)', boxSizing: 'border-box' }}>
+      <div className="faq-outer-box" style={{ width: '100%', maxWidth: '1200px', background: 'linear-gradient(135deg, #dce6fc 0%, #eff5ff 55%, #e3f1f4 100%)', border: '1.5px solid #8aa9eb', borderRadius: '24px', padding: '32px 28px', boxShadow: '0 12px 32px -5px rgba(37, 99, 235, 0.12)', boxSizing: 'border-box' }}>
       <style>{`
         .faq-outer-box {
           transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
@@ -543,7 +547,7 @@ const renderExamIcon = (exam, isActive) => {
 };
 
 // 📅 Last Updated Date: Updated only when website code is modified
-const autoBuildDate = "05-Dec-2026";
+const autoBuildDate = "10-Dec-2026";
 
 function App() {
   const [admissionNumber, setAdmissionNumber] = useState('');
