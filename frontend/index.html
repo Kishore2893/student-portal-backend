@@ -21,14 +21,14 @@
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="JEE Main 2027 Score Calculator" />
-    <meta property="og:title" content="JEE Main 2027 Score Calculator & Response Sheet Evaluator" />
+    <meta property="og:title" content="JEE Main 2027 Score Calculator & No Login" />
     <meta property="og:description" content="Calculate your JEE Main 2027 score instantly. View subject-wise breakdown, Section A & B matrix, and explore our live peer analysis dashboard with highest/lowest score trends." />
     <meta property="og:url" content="https://iitjee-service.vercel.app/" />
     <meta property="og:image" content="https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f393.png" />
 
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="JEE Main 2027 Score Calculator & Response Sheet Evaluator" />
+    <meta name="twitter:title" content="JEE Main 2027 Score Calculator & No Login" />
     <meta name="twitter:description" content="Calculate your JEE Main 2027 score instantly with our free response sheet calculator. Accurate, fast, no login required." />
     <meta name="twitter:image" content="https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/72x72/1f393.png" />
 
@@ -53,8 +53,33 @@
     </script>
     <script>
       document.addEventListener('contextmenu', function(e) { e.preventDefault(); return false; });
+      document.addEventListener('selectstart', function(e) {
+        if (!e.target || (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA')) {
+          e.preventDefault();
+          return false;
+        }
+      });
+      document.addEventListener('copy', function(e) {
+        if (!e.target || (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA')) {
+          e.preventDefault();
+          return false;
+        }
+      });
+      document.addEventListener('cut', function(e) {
+        if (!e.target || (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA')) {
+          e.preventDefault();
+          return false;
+        }
+      });
       document.addEventListener('keydown', function(e) {
-        if (e.key === 'F12' || e.keyCode === 123 || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I','i','J','j','C','c'].includes(e.key)) || ((e.ctrlKey || e.metaKey) && ['U','u','S','s'].includes(e.key))) {
+        var inField = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
+        if (
+          e.key === 'F12' ||
+          e.keyCode === 123 ||
+          ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I','i','J','j','C','c'].includes(e.key)) ||
+          ((e.ctrlKey || e.metaKey) && ['U','u','S','s'].includes(e.key)) ||
+          (!inField && (e.ctrlKey || e.metaKey) && ['C','c','A','a','X','x'].includes(e.key))
+        ) {
           e.preventDefault();
           return false;
         }
