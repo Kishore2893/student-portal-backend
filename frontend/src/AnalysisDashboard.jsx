@@ -167,10 +167,35 @@ const AnalysisDashboard = () => {
       
       <style>{`
         .donut-chart { width: 150px; height: 150px; border-radius: 50%; position: relative; display: flex; align-items: center; justify-content: center; }
-        .donut-inner { width: 100px; height: 100px; background-color: #1e293b; border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 10; }
+        .donut-inner { width: 100px; height: 100px; background-color: #ffffff; border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 10; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08); }
         
-        .glass-card { background: #1e293b; border: 1px solid #334155; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5); transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
-        .glass-card:hover { transform: translateY(-8px); border-color: #38bdf8; box-shadow: 0 15px 35px -5px rgba(56, 189, 248, 0.25); }
+        .subject-frosted-card {
+          background: linear-gradient(155deg, #ffffff 0%, #e0ecff 100%);
+          border: 1.5px solid #93c5fd;
+          box-shadow: 0 10px 26px -6px rgba(37, 99, 235, 0.12);
+          transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .subject-card-math { border-top: 6px solid #c8e1f5; }
+        .subject-card-math:hover {
+          transform: translateY(-8px);
+          border-color: #60a5fa;
+          border-top-color: #3b82f6;
+          box-shadow: 0 16px 35px -5px rgba(59, 130, 246, 0.28);
+        }
+        .subject-card-phy { border-top: 6px solid #bbf7d0; }
+        .subject-card-phy:hover {
+          transform: translateY(-8px);
+          border-color: #34d399;
+          border-top-color: #10b981;
+          box-shadow: 0 16px 35px -5px rgba(16, 185, 129, 0.28);
+        }
+        .subject-card-chem { border-top: 6px solid #ffe0b2; }
+        .subject-card-chem:hover {
+          transform: translateY(-8px);
+          border-color: #fbbf24;
+          border-top-color: #f59e0b;
+          box-shadow: 0 16px 35px -5px rgba(245, 158, 11, 0.28);
+        }
         
         .text-glow { text-shadow: 0 0 20px rgba(56, 189, 248, 0.5); }
         .inner-label { position: absolute; transform: translate(-50%, -50%); font-weight: bold; font-size: 0.8rem; color: white; z-index: 20; transition: opacity 0.5s ease; }
@@ -178,11 +203,11 @@ const AnalysisDashboard = () => {
         .dash-outer-box {
           width: 100%;
           max-width: 1200px;
-          background: #ffffff;
-          border: 1.5px solid #e2e8f0;
+          background: linear-gradient(135deg, #dce6fc 0%, #eff5ff 55%, #e3f1f4 100%);
+          border: 1.5px solid #8aa9eb;
           border-radius: 24px;
           padding: 32px 28px;
-          box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05);
+          box-shadow: 0 12px 32px -5px rgba(37, 99, 235, 0.12);
           transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
           box-sizing: border-box;
         }
@@ -194,7 +219,8 @@ const AnalysisDashboard = () => {
 
         .kpi-border-hi {
           background: #ffffff;
-          border: 2px solid #0284c7;
+          border: 1.5px solid #0284c7;
+          border-top: 6px solid #0284c7;
           border-radius: 20px;
           padding: 16px 24px;
           box-shadow: 0 4px 16px rgba(2, 132, 199, 0.12);
@@ -202,13 +228,15 @@ const AnalysisDashboard = () => {
         }
         .kpi-border-hi:hover {
           transform: translateY(-6px);
-          border-color: #0369a1;
-          box-shadow: 0 14px 30px -5px rgba(2, 132, 199, 0.3);
+          border-color: #0284c7;
+          border-top-color: #0369a1;
+          box-shadow: 0 16px 32px -5px rgba(2, 132, 199, 0.35);
         }
 
         .kpi-border-lo {
           background: #ffffff;
-          border: 2px solid #ea580c;
+          border: 1.5px solid #ea580c;
+          border-top: 6px solid #ea580c;
           border-radius: 20px;
           padding: 16px 24px;
           box-shadow: 0 4px 16px rgba(234, 88, 12, 0.12);
@@ -216,8 +244,9 @@ const AnalysisDashboard = () => {
         }
         .kpi-border-lo:hover {
           transform: translateY(-6px);
-          border-color: #c2410c;
-          box-shadow: 0 14px 30px -5px rgba(234, 88, 12, 0.3);
+          border-color: #ea580c;
+          border-top-color: #c2410c;
+          box-shadow: 0 16px 32px -5px rgba(234, 88, 12, 0.35);
         }
 
         @media (max-width: 768px) {
@@ -237,7 +266,7 @@ const AnalysisDashboard = () => {
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-slate-900">
             JEE Main 2027 <span className="text-[#0284c7]">Live Exam Analysis Dashboard</span>
           </h2>
-          <p className="text-slate-500 text-xs sm:text-sm mt-2 font-medium">
+          <p className="text-slate-600 text-xs sm:text-sm mt-2 font-semibold">
             Aggregated performance analytics from over <span className="text-[#0284c7] font-bold">{Math.round(stats.totalStudents * animProgress)}</span> evaluated student response sheets
           </p>
         </header>
@@ -289,8 +318,8 @@ const AnalysisDashboard = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6" style={{ marginTop: '24px' }}>
           
           {/* Mathematics Card */}
-          <div className="glass-card rounded-3xl p-0 flex flex-col h-full overflow-hidden border-slate-700/50 pb-6">
-            <div className="bg-[#c8e1f5] mx-4 mt-4 p-3 rounded-full flex items-center justify-center shadow-md">
+          <div className="subject-frosted-card subject-card-math rounded-3xl p-0 flex flex-col h-full overflow-hidden pb-6">
+            <div className="bg-[#c8e1f5] mx-4 mt-4 p-3 rounded-full flex items-center justify-center shadow-sm">
               <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center mr-3 overflow-hidden border border-slate-700/50">
                 <img src="/math-symbol.jpg" alt="Math" className="w-full h-full object-cover" />
               </div>
@@ -300,14 +329,14 @@ const AnalysisDashboard = () => {
             <div className="px-6 pt-8 flex flex-col flex-grow">
               <div className="flex justify-between mb-8 px-2">
                 <div className="text-center">
-                  <p className="text-white text-sm mb-2 font-medium">Highest Mark</p>
-                  <div className="bg-white rounded-full px-5 py-1.5 shadow-lg inline-block">
+                  <p className="text-slate-700 text-sm mb-2 font-semibold">Highest Mark</p>
+                  <div className="bg-white rounded-full px-5 py-1.5 shadow-md inline-block">
                     <p className="text-2xl font-black text-green-700">{Math.round(stats.mathHigh * animProgress)}</p>
                   </div>
                 </div>
                 <div className="text-center">
-                  <p className="text-white text-sm mb-2 font-medium">Lowest Mark</p>
-                  <div className="bg-white rounded-full px-5 py-1.5 shadow-lg inline-block">
+                  <p className="text-slate-700 text-sm mb-2 font-semibold">Lowest Mark</p>
+                  <div className="bg-white rounded-full px-5 py-1.5 shadow-md inline-block">
                     <p className="text-2xl font-black text-red-700">{Math.round(stats.mathLow * animProgress)}</p>
                   </div>
                 </div>
@@ -315,9 +344,9 @@ const AnalysisDashboard = () => {
 
               <div className="flex flex-col items-center flex-grow">
                 <div className="relative mb-6 mt-2 w-[150px] h-[150px]">
-                  <div className="donut-chart shadow-[0_0_30px_rgba(16,185,129,0.15)]" style={{ background: `conic-gradient(#10b981 0% ${animMathC}%, #ef4444 ${animMathC}% ${animMathC + animMathW}%, #64748b ${animMathC + animMathW}% 100%)` }}>
+                  <div className="donut-chart shadow-[0_6px_20px_rgba(16,185,129,0.16)]" style={{ background: `conic-gradient(#10b981 0% ${animMathC}%, #ef4444 ${animMathC}% ${animMathC + animMathW}%, #64748b ${animMathC + animMathW}% 100%)` }}>
                     <div className="donut-inner">
-                      <img src="/math-symbol.jpg" alt="Math" className="w-[60px] h-[60px] object-cover rounded-full border border-slate-700/50" style={{opacity: animProgress}} />
+                      <img src="/math-symbol.jpg" alt="Math" className="w-[60px] h-[60px] object-cover rounded-full border border-slate-300" style={{opacity: animProgress}} />
                     </div>
                   </div>
                   <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ overflow: 'visible', zIndex: 5 }}>
@@ -325,26 +354,26 @@ const AnalysisDashboard = () => {
                   </svg>
                 </div>
                 
-                <div className="flex justify-center space-x-4 text-xs font-medium w-full mb-6 mt-2">
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-emerald-500 mr-2"></div><span className="text-white">Correct</span></div>
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-red-500 mr-2"></div><span className="text-white">Wrong</span></div>
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-slate-300 mr-2"></div><span className="text-white">Unattempted</span></div>
+                <div className="flex justify-center space-x-4 text-xs font-semibold w-full mb-6 mt-2">
+                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-emerald-500 mr-2"></div><span className="text-slate-700">Correct</span></div>
+                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-red-500 mr-2"></div><span className="text-slate-700">Wrong</span></div>
+                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-slate-500 mr-2"></div><span className="text-slate-700">Unattempted</span></div>
                 </div>
               </div>
 
               <div className="mt-auto pt-2">
-                <div className="bg-white rounded-full py-3 px-4 grid grid-cols-3 gap-2 text-center shadow-lg">
+                <div className="bg-white rounded-full py-3 px-4 grid grid-cols-3 gap-2 text-center shadow-md">
                   <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Correct</p><p className="text-xl font-black text-emerald-500">{Math.round(stats.m.c * animProgress)}</p></div>
                   <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Wrong</p><p className="text-xl font-black text-red-500">{Math.round(stats.m.w * animProgress)}</p></div>
-                  <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Unattempted</p><p className="text-xl font-black text-slate-500">{Math.round(stats.m.u * animProgress)}</p></div>
+                  <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Unattempted</p><p className="text-xl font-black text-slate-600">{Math.round(stats.m.u * animProgress)}</p></div>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Physics Card */}
-          <div className="glass-card rounded-3xl p-0 flex flex-col h-full overflow-hidden border-slate-700/50 pb-6">
-            <div className="bg-[#bbf7d0] mx-4 mt-4 p-3 rounded-full flex items-center justify-center shadow-md">
+          <div className="subject-frosted-card subject-card-phy rounded-3xl p-0 flex flex-col h-full overflow-hidden pb-6">
+            <div className="bg-[#bbf7d0] mx-4 mt-4 p-3 rounded-full flex items-center justify-center shadow-sm">
               <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center mr-3 text-green-400">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5"><circle cx="12" cy="12" r="3"></circle><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(90 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(150 12 12)"></ellipse></svg>
               </div>
@@ -354,14 +383,14 @@ const AnalysisDashboard = () => {
             <div className="px-6 pt-8 flex flex-col flex-grow">
               <div className="flex justify-between mb-8 px-2">
                 <div className="text-center">
-                  <p className="text-white text-sm mb-2 font-medium">Highest Mark</p>
-                  <div className="bg-white rounded-full px-5 py-1.5 shadow-lg inline-block">
+                  <p className="text-slate-700 text-sm mb-2 font-semibold">Highest Mark</p>
+                  <div className="bg-white rounded-full px-5 py-1.5 shadow-md inline-block">
                     <p className="text-2xl font-black text-green-700">{Math.round(stats.phyHigh * animProgress)}</p>
                   </div>
                 </div>
                 <div className="text-center">
-                  <p className="text-white text-sm mb-2 font-medium">Lowest Mark</p>
-                  <div className="bg-white rounded-full px-5 py-1.5 shadow-lg inline-block">
+                  <p className="text-slate-700 text-sm mb-2 font-semibold">Lowest Mark</p>
+                  <div className="bg-white rounded-full px-5 py-1.5 shadow-md inline-block">
                     <p className="text-2xl font-black text-red-700">{Math.round(stats.phyLow * animProgress)}</p>
                   </div>
                 </div>
@@ -369,8 +398,8 @@ const AnalysisDashboard = () => {
 
               <div className="flex flex-col items-center flex-grow">
                 <div className="relative mb-6 mt-2 w-[150px] h-[150px]">
-                  <div className="donut-chart shadow-[0_0_30px_rgba(16,185,129,0.15)]" style={{ background: `conic-gradient(#10b981 0% ${animPhyC}%, #ef4444 ${animPhyC}% ${animPhyC + animPhyW}%, #64748b ${animPhyC + animPhyW}% 100%)` }}>
-                    <div className="donut-inner text-white">
+                  <div className="donut-chart shadow-[0_6px_20px_rgba(16,185,129,0.16)]" style={{ background: `conic-gradient(#10b981 0% ${animPhyC}%, #ef4444 ${animPhyC}% ${animPhyC + animPhyW}%, #64748b ${animPhyC + animPhyW}% 100%)` }}>
+                    <div className="donut-inner text-emerald-600">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="w-12 h-12" style={{opacity: animProgress}}><circle cx="12" cy="12" r="3"></circle><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(90 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(150 12 12)"></ellipse></svg>
                     </div>
                   </div>
@@ -379,26 +408,26 @@ const AnalysisDashboard = () => {
                   </svg>
                 </div>
                 
-                <div className="flex justify-center space-x-4 text-xs font-medium w-full mb-6 mt-2">
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-emerald-500 mr-2"></div><span className="text-white">Correct</span></div>
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-red-500 mr-2"></div><span className="text-white">Wrong</span></div>
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-slate-300 mr-2"></div><span className="text-white">Unattempted</span></div>
+                <div className="flex justify-center space-x-4 text-xs font-semibold w-full mb-6 mt-2">
+                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-emerald-500 mr-2"></div><span className="text-slate-700">Correct</span></div>
+                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-red-500 mr-2"></div><span className="text-slate-700">Wrong</span></div>
+                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-slate-500 mr-2"></div><span className="text-slate-700">Unattempted</span></div>
                 </div>
               </div>
 
               <div className="mt-auto pt-2">
-                <div className="bg-white rounded-full py-3 px-4 grid grid-cols-3 gap-2 text-center shadow-lg">
+                <div className="bg-white rounded-full py-3 px-4 grid grid-cols-3 gap-2 text-center shadow-md">
                   <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Correct</p><p className="text-xl font-black text-emerald-500">{Math.round(stats.p.c * animProgress)}</p></div>
                   <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Wrong</p><p className="text-xl font-black text-red-500">{Math.round(stats.p.w * animProgress)}</p></div>
-                  <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Unattempted</p><p className="text-xl font-black text-slate-500">{Math.round(stats.p.u * animProgress)}</p></div>
+                  <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Unattempted</p><p className="text-xl font-black text-slate-600">{Math.round(stats.p.u * animProgress)}</p></div>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Chemistry Card */}
-          <div className="glass-card rounded-3xl p-0 flex flex-col h-full overflow-hidden border-slate-700/50 pb-6">
-            <div className="bg-[#ffe0b2] mx-4 mt-4 p-3 rounded-full flex items-center justify-center shadow-md">
+          <div className="subject-frosted-card subject-card-chem rounded-3xl p-0 flex flex-col h-full overflow-hidden pb-6">
+            <div className="bg-[#ffe0b2] mx-4 mt-4 p-3 rounded-full flex items-center justify-center shadow-sm">
               <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center mr-3 text-orange-400">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5"><path d="M9 3h6"></path><path d="M10 3v5l-6 10a2 2 0 001.7 3h12.6a2 2 0 001.7-3l-6-10V3"></path><path d="M6 16h12"></path></svg>
               </div>
@@ -408,14 +437,14 @@ const AnalysisDashboard = () => {
             <div className="px-6 pt-8 flex flex-col flex-grow">
               <div className="flex justify-between mb-8 px-2">
                 <div className="text-center">
-                  <p className="text-white text-sm mb-2 font-medium">Highest Mark</p>
-                  <div className="bg-white rounded-full px-5 py-1.5 shadow-lg inline-block">
+                  <p className="text-slate-700 text-sm mb-2 font-semibold">Highest Mark</p>
+                  <div className="bg-white rounded-full px-5 py-1.5 shadow-md inline-block">
                     <p className="text-2xl font-black text-green-700">{Math.round(stats.chemHigh * animProgress)}</p>
                   </div>
                 </div>
                 <div className="text-center">
-                  <p className="text-white text-sm mb-2 font-medium">Lowest Mark</p>
-                  <div className="bg-white rounded-full px-5 py-1.5 shadow-lg inline-block">
+                  <p className="text-slate-700 text-sm mb-2 font-semibold">Lowest Mark</p>
+                  <div className="bg-white rounded-full px-5 py-1.5 shadow-md inline-block">
                     <p className="text-2xl font-black text-red-700">{Math.round(stats.chemLow * animProgress)}</p>
                   </div>
                 </div>
@@ -423,8 +452,8 @@ const AnalysisDashboard = () => {
 
               <div className="flex flex-col items-center flex-grow">
                 <div className="relative mb-6 mt-2 w-[150px] h-[150px]">
-                  <div className="donut-chart shadow-[0_0_30px_rgba(16,185,129,0.15)]" style={{ background: `conic-gradient(#10b981 0% ${animChemC}%, #ef4444 ${animChemC}% ${animChemC + animChemW}%, #64748b ${animChemC + animChemW}% 100%)` }}>
-                    <div className="donut-inner text-orange-400">
+                  <div className="donut-chart shadow-[0_6px_20px_rgba(16,185,129,0.16)]" style={{ background: `conic-gradient(#10b981 0% ${animChemC}%, #ef4444 ${animChemC}% ${animChemC + animChemW}%, #64748b ${animChemC + animChemW}% 100%)` }}>
+                    <div className="donut-inner text-orange-500">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="w-12 h-12" style={{opacity: animProgress}}><path d="M9 3h6"></path><path d="M10 3v5l-6 10a2 2 0 001.7 3h12.6a2 2 0 001.7-3l-6-10V3"></path><path d="M6 16h12"></path></svg>
                     </div>
                   </div>
@@ -433,18 +462,18 @@ const AnalysisDashboard = () => {
                   </svg>
                 </div>
                 
-                <div className="flex justify-center space-x-4 text-xs font-medium w-full mb-6 mt-2">
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-emerald-500 mr-2"></div><span className="text-white">Correct</span></div>
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-red-500 mr-2"></div><span className="text-white">Wrong</span></div>
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-slate-300 mr-2"></div><span className="text-white">Unattempted</span></div>
+                <div className="flex justify-center space-x-4 text-xs font-semibold w-full mb-6 mt-2">
+                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-emerald-500 mr-2"></div><span className="text-slate-700">Correct</span></div>
+                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-red-500 mr-2"></div><span className="text-slate-700">Wrong</span></div>
+                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-slate-500 mr-2"></div><span className="text-slate-700">Unattempted</span></div>
                 </div>
               </div>
 
               <div className="mt-auto pt-2">
-                <div className="bg-white rounded-full py-3 px-4 grid grid-cols-3 gap-2 text-center shadow-lg">
+                <div className="bg-white rounded-full py-3 px-4 grid grid-cols-3 gap-2 text-center shadow-md">
                   <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Correct</p><p className="text-xl font-black text-emerald-500">{Math.round(stats.ch.c * animProgress)}</p></div>
                   <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Wrong</p><p className="text-xl font-black text-red-500">{Math.round(stats.ch.w * animProgress)}</p></div>
-                  <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Unattempted</p><p className="text-xl font-black text-slate-500">{Math.round(stats.ch.u * animProgress)}</p></div>
+                  <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Unattempted</p><p className="text-xl font-black text-slate-600">{Math.round(stats.ch.u * animProgress)}</p></div>
                 </div>
               </div>
             </div>
