@@ -354,6 +354,7 @@ const FaqAccordion = () => {
           transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
         }
         .faq-outer-box:hover {
+          transform: translateY(-4px);
           border-color: #3b82f6 !important;
           box-shadow: 0 16px 36px -4px rgba(59, 130, 246, 0.22);
         }
@@ -938,22 +939,6 @@ function App() {
     };
   }, [user]);
 
-  useEffect(() => {
-    const handleContextMenu = (e) => e.preventDefault();
-    const handleKeyDown = (e) => {
-      if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J')) || (e.ctrlKey && e.key === 'U')) {
-        e.preventDefault();
-        return false;
-      }
-    };
-    document.addEventListener('contextmenu', handleContextMenu);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('contextmenu', handleContextMenu);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, []);
-
   const generateCaptcha = () => {
     const chars = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
     let result = '';
@@ -987,14 +972,28 @@ function App() {
     window.history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
 
-    // 🛡️ Security Protection: Block Right-Click, F12, Ctrl+Shift+I/J/C, and Ctrl+U/S
+    // 🛡️ Security Protection: Block Right-Click, Text Selection/Copy (outside inputs), F12, Ctrl+Shift+I/J/C, and Ctrl+U/S
+    const isInputField = (target) => target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');
     const handleContextMenu = (e) => e.preventDefault();
+    const handleSelectStart = (e) => {
+      if (!isInputField(e.target)) {
+        e.preventDefault();
+        return false;
+      }
+    };
+    const handleCopyOrCut = (e) => {
+      if (!isInputField(e.target)) {
+        e.preventDefault();
+        return false;
+      }
+    };
     const handleKeyDown = (e) => {
       if (
         e.key === 'F12' || 
         e.keyCode === 123 || 
         ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I', 'i', 'J', 'j', 'C', 'c'].includes(e.key)) || 
-        ((e.ctrlKey || e.metaKey) && ['U', 'u', 'S', 's'].includes(e.key))
+        ((e.ctrlKey || e.metaKey) && ['U', 'u', 'S', 's'].includes(e.key)) ||
+        (!isInputField(e.target) && (e.ctrlKey || e.metaKey) && ['C', 'c', 'A', 'a', 'X', 'x'].includes(e.key))
       ) {
         e.preventDefault();
         return false;
@@ -1002,6 +1001,9 @@ function App() {
     };
 
     document.addEventListener('contextmenu', handleContextMenu);
+    document.addEventListener('selectstart', handleSelectStart);
+    document.addEventListener('copy', handleCopyOrCut);
+    document.addEventListener('cut', handleCopyOrCut);
     document.addEventListener('keydown', handleKeyDown);
 
     // 📡 Fetch live ticker news from Supabase
@@ -1024,6 +1026,9 @@ function App() {
 
     return () => {
       document.removeEventListener('contextmenu', handleContextMenu);
+      document.removeEventListener('selectstart', handleSelectStart);
+      document.removeEventListener('copy', handleCopyOrCut);
+      document.removeEventListener('cut', handleCopyOrCut);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
@@ -1202,6 +1207,8 @@ function App() {
       <AutoPopup />
 
       <style>{`
+        body, #root, .modern-card, section { -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; }
+        input, textarea { -webkit-user-select: text; -moz-user-select: text; -ms-user-select: text; user-select: text; }
         .modern-card { background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.04); overflow: hidden; transition: transform 0.25s ease, box-shadow 0.25s ease; }
         .modern-card:hover { transform: translateY(-3px); box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.12); }
         .modern-input { width: 100%; padding: 13px 16px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 15px; color: #1e293b; background-color: #f8fafc; outline: none; transition: all 0.2s ease; box-sizing: border-box; }
@@ -1369,7 +1376,7 @@ function App() {
         <div style={{ backgroundColor: '#dc2626', color: '#ffffff', padding: '4px 16px', fontSize: '12px', fontWeight: '800', marginLeft: '20px', borderRadius: '20px', zIndex: 10, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '6px', boxShadow: '0 2px 6px rgba(220,38,38,0.4)' }}>
           ⚡ LATEST UPDATES
         </div>
-        <marquee scrollamount="6" style={{ fontSize: '13px', fontWeight: '600', color: '#e2e8f0', cursor: 'pointer', paddingLeft: '15px' }} onMouseOver={(e) => e.target.stop()} onMouseOut={(e) => e.target.start()}>
+        <marquee scrollamount="3" style={{ fontSize: '13px', fontWeight: '600', color: '#e2e8f0', cursor: 'pointer', paddingLeft: '15px' }} onMouseOver={(e) => e.target.stop()} onMouseOut={(e) => e.target.start()}>
           {tickerTextList.join('   ✦   ')}
         </marquee>
       </div>
