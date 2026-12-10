@@ -346,7 +346,7 @@ const AnalysisDashboard = () => {
                 <div className="relative mb-6 mt-2 w-[150px] h-[150px]">
                   <div className="donut-chart shadow-[0_6px_20px_rgba(16,185,129,0.16)]" style={{ background: `conic-gradient(#10b981 0% ${animMathC}%, #ef4444 ${animMathC}% ${animMathC + animMathW}%, #64748b ${animMathC + animMathW}% 100%)` }}>
                     <div className="donut-inner">
-                      <img src="/math-symbol.jpg" alt="Math" className="w-[60px] h-[60px] object-cover rounded-full border border-slate-300" style={{opacity: animProgress}} />
+                      <img src="/math-symbol.jpg" alt="Math" className="w-[60px] h-[60px] object-cover rounded-full border border-slate-300" />
                     </div>
                   </div>
                   <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ overflow: 'visible', zIndex: 5 }}>
@@ -400,7 +400,7 @@ const AnalysisDashboard = () => {
                 <div className="relative mb-6 mt-2 w-[150px] h-[150px]">
                   <div className="donut-chart shadow-[0_6px_20px_rgba(16,185,129,0.16)]" style={{ background: `conic-gradient(#10b981 0% ${animPhyC}%, #ef4444 ${animPhyC}% ${animPhyC + animPhyW}%, #64748b ${animPhyC + animPhyW}% 100%)` }}>
                     <div className="donut-inner text-emerald-600">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="w-12 h-12" style={{opacity: animProgress}}><circle cx="12" cy="12" r="3"></circle><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(90 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(150 12 12)"></ellipse></svg>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="w-12 h-12"><circle cx="12" cy="12" r="3"></circle><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(90 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(150 12 12)"></ellipse></svg>
                     </div>
                   </div>
                   <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ overflow: 'visible', zIndex: 5 }}>
@@ -454,7 +454,7 @@ const AnalysisDashboard = () => {
                 <div className="relative mb-6 mt-2 w-[150px] h-[150px]">
                   <div className="donut-chart shadow-[0_6px_20px_rgba(16,185,129,0.16)]" style={{ background: `conic-gradient(#10b981 0% ${animChemC}%, #ef4444 ${animChemC}% ${animChemC + animChemW}%, #64748b ${animChemC + animChemW}% 100%)` }}>
                     <div className="donut-inner text-orange-500">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="w-12 h-12" style={{opacity: animProgress}}><path d="M9 3h6"></path><path d="M10 3v5l-6 10a2 2 0 001.7 3h12.6a2 2 0 001.7-3l-6-10V3"></path><path d="M6 16h12"></path></svg>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="w-12 h-12"><path d="M9 3h6"></path><path d="M10 3v5l-6 10a2 2 0 001.7 3h12.6a2 2 0 001.7-3l-6-10V3"></path><path d="M6 16h12"></path></svg>
                     </div>
                   </div>
                   <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ overflow: 'visible', zIndex: 5 }}>
