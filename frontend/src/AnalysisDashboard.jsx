@@ -1,6 +1,309 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from './supabaseClient'; 
 
+const makeAnnularSectorPath = (cx, cy, rIn, rOut, a1Deg, a2Deg) => {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const a1 = toRad(a1Deg);
+  const a2 = toRad(a2Deg);
+  const xOut1 = cx + rOut * Math.cos(a1);
+  const yOut1 = cy + rOut * Math.sin(a1);
+  const xOut2 = cx + rOut * Math.cos(a2);
+  const yOut2 = cy + rOut * Math.sin(a2);
+  const xIn2 = cx + rIn * Math.cos(a2);
+  const yIn2 = cy + rIn * Math.sin(a2);
+  const xIn1 = cx + rIn * Math.cos(a1);
+  const yIn1 = cy + rIn * Math.sin(a1);
+  const large = a2Deg - a1Deg > 180 ? 1 : 0;
+
+  return `M ${xOut1.toFixed(2)} ${yOut1.toFixed(2)} A ${rOut} ${rOut} 0 ${large} 1 ${xOut2.toFixed(2)} ${yOut2.toFixed(2)} L ${xIn2.toFixed(2)} ${yIn2.toFixed(2)} A ${rIn} ${rIn} 0 ${large} 0 ${xIn1.toFixed(2)} ${yIn1.toFixed(2)} Z`;
+};
+
+const getDifficultyBadge = (totalStudents, correctPct) => {
+  if (!totalStudents) {
+    return {
+      label: '⏳ Awaiting Data',
+      bg: '#f1f5f9',
+      color: '#64748b',
+      border: '#cbd5e1',
+      isHardest: false,
+    };
+  }
+  if (correctPct >= 65) {
+    return {
+      label: 'High Scoring',
+      bg: '#dcfce7',
+      color: '#15803d',
+      border: '#bbf7d0',
+      isHardest: false,
+    };
+  }
+  if (correctPct >= 35) {
+    return {
+      label: 'Moderate',
+      bg: '#dbeafe',
+      color: '#1d4ed8',
+      border: '#bfdbfe',
+      isHardest: false,
+    };
+  }
+  return {
+    label: 'Hardest',
+    bg: '#fef3c7',
+    color: '#b45309',
+    border: '#fde68a',
+    isHardest: true,
+  };
+};
+
+const AccuracyDonut = ({ uid, totalStudents, animC, animW, animU, displayC, displayW, displayU, centerSymbol }) => {
+  const rIn = 36.5;
+  const rOut = 51.0;
+  const rMid = (rIn + rOut) / 2;
+  const cx = 128;
+  const cy = 58;
+
+  const hasData = totalStudents > 0;
+  const minorTotal = animW + animU;
+  const minorSpan = (minorTotal / 100) * 360;
+  const minorStart = -minorSpan / 2 - 4;
+
+  const slices = [
+    { key: 'Wrong', pct: animW, fill: `url(#redBand_${uid})` },
+    { key: 'Unattempted', pct: animU, fill: `url(#slateBand_${uid})` },
+    { key: 'Correct', pct: animC, fill: `url(#greenBand_${uid})` },
+  ];
+
+  const activeSlices = slices.filter((s) => s.pct > 0.3);
+  const anchors = {};
+  let curDeg = minorStart;
+  const gapDeg = activeSlices.length > 1 ? 3.2 : 0;
+
+  const wedgeElements = [];
+  if (!hasData) {
+    wedgeElements.push(
+      <circle
+        key="idle-ring"
+        cx={cx}
+        cy={cy}
+        r={rMid}
+        fill="none"
+        stroke="#64748b"
+        strokeWidth={rOut - rIn}
+      />
+    );
+  } else {
+    slices.forEach((slice) => {
+      if (slice.pct <= 0.3) return;
+      const sweep = (slice.pct / 100) * 360;
+      if (sweep >= 359.2) {
+        wedgeElements.push(
+          <circle
+            key={slice.key}
+            cx={cx}
+            cy={cy}
+            r={rMid}
+            fill="none"
+            stroke={slice.fill}
+            strokeWidth={rOut - rIn}
+          />
+        );
+        anchors[slice.key] = slice.key === 'Correct' ? 145 : -8;
+      } else {
+        let a1 = curDeg + gapDeg / 2;
+        let a2 = curDeg + sweep - gapDeg / 2;
+        if (a2 <= a1 + 2) {
+          a1 = curDeg + 0.6;
+          a2 = curDeg + Math.max(sweep - 0.6, 3);
+        }
+        wedgeElements.push(
+          <path
+            key={slice.key}
+            d={makeAnnularSectorPath(cx, cy, rIn, rOut, a1, a2)}
+            fill={slice.fill}
+            stroke="#ffffff"
+            strokeWidth="1.3"
+            strokeLinejoin="round"
+          />
+        );
+        anchors[slice.key] = (a1 + a2) / 2;
+      }
+      curDeg += sweep;
+    });
+  }
+
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const cRad = toRad(145);
+  const cxDot = cx + rMid * Math.cos(cRad);
+  const cyDot = cy + rMid * Math.sin(cRad);
+
+  const wDeg = anchors.Wrong ?? -8;
+  const wRad = toRad(wDeg);
+  const wxDot = cx + rMid * Math.cos(wRad);
+  const wyDot = cy + rMid * Math.sin(wRad);
+
+  const uDeg = anchors.Unattempted ?? (displayU === 0 ? wDeg + 14 : 10);
+  const uRad = toRad(uDeg);
+  const uxDot = cx + rMid * Math.cos(uRad);
+  const uyLine = displayU > 0 && hasData ? cy + rMid * Math.sin(uRad) : wyDot + 13;
+
+  return (
+    <svg width="295" height="118" viewBox="0 0 295 118" style={{ overflow: 'visible', maxWidth: '100%' }}>
+      <defs>
+        <filter id={`donutShadow_${uid}`} x="-25%" y="-25%" width="150%" height="150%">
+          <feDropShadow dx="0" dy="4" stdDeviation="5" floodColor={hasData ? '#10b981' : '#64748b'} floodOpacity="0.18" />
+        </filter>
+        <radialGradient id={`greenBand_${uid}`} cx="45%" cy="35%" r="65%">
+          <stop offset="0%" stopColor="#34d399" />
+          <stop offset="65%" stopColor="#10b981" />
+          <stop offset="100%" stopColor="#059669" />
+        </radialGradient>
+        <linearGradient id={`redBand_${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#fca5a5" />
+          <stop offset="45%" stopColor="#fb7185" />
+          <stop offset="100%" stopColor="#ef4444" />
+        </linearGradient>
+        <linearGradient id={`slateBand_${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#cbd5e1" />
+          <stop offset="100%" stopColor="#94a3b8" />
+        </linearGradient>
+      </defs>
+
+      <circle cx={cx} cy={cy} r={rOut + 2.2} fill="#ffffff" filter={`url(#donutShadow_${uid})`} />
+      <circle cx={cx} cy={cy} r={rMid} fill="none" stroke="#f1f5f9" strokeWidth={rOut - rIn} />
+
+      {wedgeElements}
+
+      <circle cx={cx} cy={cy} r={rIn} fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.2" />
+      <circle cx={cx} cy={cy} r={rIn - 2} fill="none" stroke="rgba(15,23,42,0.04)" strokeWidth="2.5" />
+
+      <g transform={`translate(${cx}, ${cy})`}>{centerSymbol}</g>
+
+      <circle cx={cxDot} cy={cyDot} r="2.7" fill="#047857" />
+      <polyline points={`${cxDot.toFixed(1)},${cyDot.toFixed(1)} 71,95 50,95`} fill="none" stroke="#059669" strokeWidth="1.4" />
+      <text x="45" y="92" textAnchor="end" fontSize="13.5" fontWeight="800" fill="#059669">{displayC}%</text>
+      <text x="45" y="105" textAnchor="end" fontSize="10.5" fontWeight="600" fill="#475569">Correct</text>
+
+      <circle cx={wxDot} cy={wyDot} r="2.6" fill="#dc2626" />
+      <polyline points={`${wxDot.toFixed(1)},${wyDot.toFixed(1)} 191,18 207,18`} fill="none" stroke="#dc2626" strokeWidth="1.4" />
+      <text x="212" y="21" textAnchor="start" fontSize="13.5" fontWeight="800" fill="#dc2626">{displayW}%</text>
+      <text x="212" y="34" textAnchor="start" fontSize="10.5" fontWeight="600" fill="#475569">Wrong</text>
+
+      <circle cx={uxDot} cy={uyLine} r="2.6" fill="#64748b" />
+      <line x1={uxDot} y1={uyLine} x2="207" y2={uyLine} stroke="#94a3b8" strokeWidth="1.3" />
+      <text x="212" y={uyLine + 3} textAnchor="start" fontSize="13.5" fontWeight="800" fill="#334155">{displayU}%</text>
+      <text x="212" y={uyLine + 16} textAnchor="start" fontSize="10.5" fontWeight="600" fill="#475569">Unattempted</text>
+    </svg>
+  );
+};
+
+const SubjectAnalysisCard = ({
+  uid,
+  name,
+  hoverClass,
+  ribbonGrad,
+  ribbonSymbol,
+  centerSymbol,
+  highMark,
+  lowMark,
+  totalStudents,
+  rawCorrectPct,
+  animC,
+  animW,
+  animU,
+  qCorrect,
+  qWrong,
+  qUnatt,
+}) => {
+  const displayC = totalStudents > 0 ? Math.round(animC) : 0;
+  const displayW = totalStudents > 0 ? Math.round(animW) : 0;
+  const displayU = totalStudents > 0 ? Math.max(0, 100 - displayC - displayW) : 0;
+  const badge = getDifficultyBadge(totalStudents, rawCorrectPct);
+
+  const calcStemHeight = (val) => (val > 0 ? Math.max(7, Math.round((val / 25) * 50)) : 0);
+  const lolItems = [
+    { label: 'Correct', val: qCorrect, color: '#10b981', textColor: '#059669', ringBg: 'rgba(16,185,129,0.18)', grad: 'linear-gradient(180deg, #10b981 0%, rgba(16,185,129,0.08) 100%)' },
+    { label: 'Wrong', val: qWrong, color: '#ef4444', textColor: '#dc2626', ringBg: 'rgba(239,68,68,0.18)', grad: 'linear-gradient(180deg, #ef4444 0%, rgba(239,68,68,0.08) 100%)' },
+    { label: 'Unattempted', val: qUnatt, color: '#94a3b8', textColor: '#64748b', ringBg: 'rgba(148,163,184,0.2)', grad: 'linear-gradient(180deg, #94a3b8 0%, rgba(148,163,184,0.08) 100%)' },
+  ];
+
+  return (
+    <div className={`subj-row-card ${hoverClass}`}>
+      <div className="subj-ribbon" style={{ background: ribbonGrad }}>
+        <span className="subj-ribbon-ico">{ribbonSymbol}</span>
+        <span>{name}</span>
+      </div>
+
+      <div className="subj-row-grid">
+        <div className="marks-col">
+          <div className="mark-box mark-hi">
+            <div className="mark-label">Highest Mark</div>
+            <div className="mark-val-row">
+              <span className="mark-num-hi">{highMark}</span>
+              <span className="mark-den">/ 100</span>
+              <span className="mark-arrow-hi">▲</span>
+            </div>
+          </div>
+          <div className="mark-box mark-lo">
+            <div className="mark-label">Lowest Mark</div>
+            <div className="mark-val-row">
+              <span className="mark-num-lo">{lowMark}</span>
+              <span className="mark-den">/ 100</span>
+              <span className="mark-arrow-lo">▼</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="v-divider" />
+
+        <div className="chart-col">
+          <div className="col-heading">Avg. Accuracy</div>
+          <AccuracyDonut
+            uid={uid}
+            totalStudents={totalStudents}
+            animC={animC}
+            animW={animW}
+            animU={animU}
+            displayC={displayC}
+            displayW={displayW}
+            displayU={displayU}
+            centerSymbol={centerSymbol}
+          />
+          <div
+            className="diff-pill"
+            style={{ background: badge.bg, color: badge.color, border: `1px solid ${badge.border}` }}
+          >
+            {badge.isHardest && (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="#d97706" style={{ verticalAlign: '-1.5px', marginRight: '4px', display: 'inline' }}>
+                <path d="M12 2L1 21h22L12 2zm0 6l.9 7h-1.8l.9-7zm0 10.5a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2z" />
+              </svg>
+            )}
+            {badge.label}
+          </div>
+        </div>
+
+        <div className="v-divider" />
+
+        <div className="breakdown-col">
+          <div className="breakdown-title">Avg. Question Breakdown</div>
+          <div className="lollipop-area">
+            <div className="lollipop-baseline" />
+            {lolItems.map((item) => (
+              <div key={item.label} className="lollipop-item">
+                <div className="lol-val" style={{ color: item.textColor }}>{item.val}</div>
+                <div className="lol-stem-wrap">
+                  <div className="lol-dot" style={{ background: item.color, boxShadow: `0 0 0 3px ${item.ringBg}` }} />
+                  <div className="lol-stem" style={{ height: `${calcStemHeight(item.val)}px`, background: item.grad }} />
+                </div>
+                <div className="lol-lbl">{item.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const AnalysisDashboard = () => {
   const [stats, setStats] = useState({
     overallHighest: 0, overallLowest: 0,
@@ -105,54 +408,103 @@ const AnalysisDashboard = () => {
   const animChemW = stats.ch.wP * animProgress;
   const animChemU = Math.max(0, 100 - animChemC - animChemW);
 
-  const renderChartLabels = (c, w, u) => {
-    const slices = [
-        { val: c, color: '#10b981' }, 
-        { val: w, color: '#ef4444' }, 
-        { val: u, color: '#94a3b8' }  
-    ];
-    let currentPercent = 0;
-    
-    return slices.map((slice, i) => {
-        // యానిమేషన్ లో మరీ చిన్నగా ఉన్నప్పుడు లైన్స్ హైడ్ చేయడానికి
-        if(slice.val < 0.5) {
-            currentPercent += slice.val;
-            return null;
-        }
-        
-        const mid = currentPercent + (slice.val / 2);
-        currentPercent += slice.val;
-        
-        const angleRad = (mid / 100) * 2 * Math.PI - (Math.PI / 2);
-        
-        const inX = 75 + 45 * Math.cos(angleRad);
-        const inY = 75 + 45 * Math.sin(angleRad);
-        const outX = 75 + 73 * Math.cos(angleRad);
-        const outY = 75 + 73 * Math.sin(angleRad);
-        
-        const dirX = Math.cos(angleRad) >= 0 ? 1 : -1;
-        const dirY = Math.sin(angleRad) >= 0 ? 1 : -1;
-        
-        const midX = outX + 15 * dirX;
-        const midY = outY + 15 * dirY;
-        const endX = midX + 20 * dirX;
-        
-        const textX = endX + 5 * dirX;
-        const textY = midY + 4; 
-        const textAnchor = dirX > 0 ? "start" : "end";
-        
-        const displayVal = Math.round(slice.val);
-        if (displayVal === 0) return null;
-
-        return (
-            <React.Fragment key={i}>
-                <span className="inner-label" style={{ left: `${inX}px`, top: `${inY}px`, opacity: animProgress }}>{displayVal}</span>
-                <path d={`M ${outX} ${outY} L ${midX} ${midY} L ${endX} ${midY}`} fill="none" stroke={slice.color} strokeWidth="1.5" style={{ opacity: animProgress }} />
-                <text x={textX} y={textY} fill={slice.color} fontSize="12" fontWeight="bold" textAnchor={textAnchor} style={{ opacity: animProgress }}>{displayVal}%</text>
-            </React.Fragment>
-        );
-    });
-  };
+  const subjectCards = [
+    {
+      uid: 'math',
+      name: 'Mathematics',
+      hoverClass: 'hover-math',
+      ribbonGrad: 'linear-gradient(90deg, #1d4ed8 0%, #3b82f6 100%)',
+      ribbonSymbol: (
+        <span style={{ width: '24px', height: '24px', borderRadius: '50%', background: '#1e293b', border: '1px solid rgba(255,255,255,0.35)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
+          <img src="/math-symbol.jpg" alt="Math" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        </span>
+      ),
+      centerSymbol: (
+        <>
+          <defs><clipPath id="mathCircleClip"><circle cx="0" cy="0" r="27" /></clipPath></defs>
+          <image href="/math-symbol.jpg" x="-27" y="-27" width="54" height="54" preserveAspectRatio="xMidYMid slice" clipPath="url(#mathCircleClip)" />
+          <circle cx="0" cy="0" r="27" fill="none" stroke="#cbd5e1" strokeWidth="1.2" />
+        </>
+      ),
+      highMark: Math.round(stats.mathHigh * animProgress),
+      lowMark: Math.round(stats.mathLow * animProgress),
+      rawCorrectPct: stats.m.cP,
+      animC: animMathC,
+      animW: animMathW,
+      animU: animMathU,
+      qCorrect: Math.round(stats.m.c * animProgress),
+      qWrong: Math.round(stats.m.w * animProgress),
+      qUnatt: Math.round(stats.m.u * animProgress),
+    },
+    {
+      uid: 'phy',
+      name: 'Physics',
+      hoverClass: 'hover-phy',
+      ribbonGrad: 'linear-gradient(90deg, #059669 0%, #10b981 100%)',
+      ribbonSymbol: (
+        <span style={{ width: '24px', height: '24px', borderRadius: '50%', background: '#1e293b', border: '1px solid rgba(255,255,255,0.35)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#4ade80', flexShrink: 0 }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)" />
+            <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(90 12 12)" />
+            <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(150 12 12)" />
+          </svg>
+        </span>
+      ),
+      centerSymbol: (
+        <g transform="translate(-22,-22)">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)" />
+            <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(90 12 12)" />
+            <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(150 12 12)" />
+          </svg>
+        </g>
+      ),
+      highMark: Math.round(stats.phyHigh * animProgress),
+      lowMark: Math.round(stats.phyLow * animProgress),
+      rawCorrectPct: stats.p.cP,
+      animC: animPhyC,
+      animW: animPhyW,
+      animU: animPhyU,
+      qCorrect: Math.round(stats.p.c * animProgress),
+      qWrong: Math.round(stats.p.w * animProgress),
+      qUnatt: Math.round(stats.p.u * animProgress),
+    },
+    {
+      uid: 'chem',
+      name: 'Chemistry',
+      hoverClass: 'hover-chem',
+      ribbonGrad: 'linear-gradient(90deg, #ea580c 0%, #f97316 100%)',
+      ribbonSymbol: (
+        <span style={{ width: '24px', height: '24px', borderRadius: '50%', background: '#1e293b', border: '1px solid rgba(255,255,255,0.35)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#fb923c', flexShrink: 0 }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 3h6" />
+            <path d="M10 3v5l-6 10a2 2 0 001.7 3h12.6a2 2 0 001.7-3l-6-10V3" />
+            <path d="M6 16h12" />
+          </svg>
+        </span>
+      ),
+      centerSymbol: (
+        <g transform="translate(-22,-22)">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#f97316" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 3h6" />
+            <path d="M10 3v5l-6 10a2 2 0 001.7 3h12.6a2 2 0 001.7-3l-6-10V3" />
+            <path d="M6 16h12" />
+          </svg>
+        </g>
+      ),
+      highMark: Math.round(stats.chemHigh * animProgress),
+      lowMark: Math.round(stats.chemLow * animProgress),
+      rawCorrectPct: stats.ch.cP,
+      animC: animChemC,
+      animW: animChemW,
+      animU: animChemU,
+      qCorrect: Math.round(stats.ch.c * animProgress),
+      qWrong: Math.round(stats.ch.w * animProgress),
+      qUnatt: Math.round(stats.ch.u * animProgress),
+    },
+  ];
 
   return (
     <section style={{ 
@@ -166,39 +518,101 @@ const AnalysisDashboard = () => {
     }}>
       
       <style>{`
-        .donut-chart { width: 150px; height: 150px; border-radius: 50%; position: relative; display: flex; align-items: center; justify-content: center; }
-        .donut-inner { width: 100px; height: 100px; background-color: #ffffff; border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 10; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08); }
-        
-        .subject-frosted-card {
-          background: linear-gradient(155deg, #ffffff 0%, #e0ecff 100%);
-          border: 1.5px solid #93c5fd;
-          box-shadow: 0 10px 26px -6px rgba(37, 99, 235, 0.12);
+        .subj-rows-stack {
+          display: flex;
+          flex-direction: column;
+          gap: 18px;
+          margin-top: 24px;
+        }
+        .subj-row-card {
+          position: relative;
+          background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+          border: 1.5px solid #cbd5e1;
+          border-radius: 18px;
+          box-shadow: 0 6px 20px -4px rgba(15, 23, 42, 0.07);
+          overflow: hidden;
+          padding: 18px 24px 18px 20px;
           transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
         }
-        .subject-card-math { border-top: 6px solid #c8e1f5; }
-        .subject-card-math:hover {
-          transform: translateY(-8px);
-          border-color: #60a5fa;
-          border-top-color: #3b82f6;
-          box-shadow: 0 16px 35px -5px rgba(59, 130, 246, 0.28);
+        .hover-math { border-top: 4px solid #bfdbfe; }
+        .hover-phy  { border-top: 4px solid #a7f3d0; }
+        .hover-chem { border-top: 4px solid #fed7aa; }
+        .hover-math:hover {
+          transform: translateY(-6px);
+          border-color: #3b82f6;
+          border-top-color: #2563eb;
+          box-shadow: 0 18px 34px -6px rgba(37, 99, 235, 0.28), 0 0 0 1px rgba(59, 130, 246, 0.18);
         }
-        .subject-card-phy { border-top: 6px solid #bbf7d0; }
-        .subject-card-phy:hover {
-          transform: translateY(-8px);
-          border-color: #34d399;
-          border-top-color: #10b981;
-          box-shadow: 0 16px 35px -5px rgba(16, 185, 129, 0.28);
+        .hover-phy:hover {
+          transform: translateY(-6px);
+          border-color: #10b981;
+          border-top-color: #059669;
+          box-shadow: 0 18px 34px -6px rgba(16, 185, 129, 0.28), 0 0 0 1px rgba(16, 185, 129, 0.18);
         }
-        .subject-card-chem { border-top: 6px solid #ffe0b2; }
-        .subject-card-chem:hover {
-          transform: translateY(-8px);
-          border-color: #fbbf24;
-          border-top-color: #f59e0b;
-          box-shadow: 0 16px 35px -5px rgba(245, 158, 11, 0.28);
+        .hover-chem:hover {
+          transform: translateY(-6px);
+          border-color: #f97316;
+          border-top-color: #ea580c;
+          box-shadow: 0 18px 34px -6px rgba(249, 115, 22, 0.28), 0 0 0 1px rgba(249, 115, 22, 0.18);
         }
-        
-        .text-glow { text-shadow: 0 0 20px rgba(56, 189, 248, 0.5); }
-        .inner-label { position: absolute; transform: translate(-50%, -50%); font-weight: bold; font-size: 0.8rem; color: white; z-index: 20; transition: opacity 0.5s ease; }
+        .subj-ribbon {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 170px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: flex-start;
+          gap: 9px;
+          color: #ffffff;
+          font-size: 14.5px;
+          font-weight: 700;
+          padding: 6px 16px 6px 12px;
+          border-bottom-right-radius: 12px;
+          box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+        }
+        .subj-ribbon-ico { display: inline-flex; align-items: center; justify-content: center; }
+        .subj-row-grid {
+          display: grid;
+          grid-template-columns: 1.05fr 1px 1.28fr 1px 1.02fr;
+          align-items: center;
+          gap: 18px;
+          padding-top: 22px;
+        }
+        .v-divider { width: 1px; height: 118px; background: #e2e8f0; }
+        .marks-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .mark-box { border-radius: 12px; padding: 14px 14px; display: flex; flex-direction: column; gap: 5px; }
+        .mark-hi { background: #f0fdf4; border: 1px solid #bbf7d0; }
+        .mark-lo { background: #fef2f2; border: 1px solid #fecaca; }
+        .mark-label { font-size: 12.5px; font-weight: 600; color: #334155; }
+        .mark-val-row { display: flex; align-items: baseline; gap: 4px; }
+        .mark-num-hi { font-size: 25px; font-weight: 900; color: #15803d; line-height: 1; }
+        .mark-num-lo { font-size: 25px; font-weight: 900; color: #dc2626; line-height: 1; }
+        .mark-den { font-size: 12.5px; font-weight: 600; color: #64748b; }
+        .mark-arrow-hi { font-size: 11px; color: #16a34a; margin-left: 2px; }
+        .mark-arrow-lo { font-size: 11px; color: #dc2626; margin-left: 2px; }
+        .chart-col { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+        .col-heading { font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 2px; }
+        .diff-pill { font-size: 11.5px; font-weight: 700; padding: 3px 13px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05); }
+        .breakdown-col { display: flex; flex-direction: column; align-items: center; justify-content: center; padding-left: 6px; }
+        .breakdown-title { font-size: 13px; font-weight: 700; color: #0f172a; margin-bottom: 12px; }
+        .lollipop-area {
+          width: 100%; max-width: 260px; height: 92px; position: relative;
+          display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; padding-bottom: 22px;
+        }
+        .lollipop-baseline { position: absolute; left: 6px; right: 6px; bottom: 22px; height: 1px; background: #cbd5e1; }
+        .lollipop-item { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; position: relative; z-index: 2; }
+        .lol-val { font-size: 13px; font-weight: 800; margin-bottom: 4px; line-height: 1; }
+        .lol-stem-wrap { display: flex; flex-direction: column; align-items: center; }
+        .lol-dot { width: 8px; height: 8px; border-radius: 50%; margin-bottom: -1px; }
+        .lol-stem { width: 3px; border-radius: 2px 2px 0 0; }
+        .lol-lbl { position: absolute; bottom: -19px; font-size: 11px; font-weight: 600; color: #475569; white-space: nowrap; }
+        @media (max-width: 860px) {
+          .subj-row-card { padding: 18px 16px; }
+          .subj-row-grid { grid-template-columns: 1fr; gap: 18px; padding-top: 28px; }
+          .v-divider { width: 100%; height: 1px; }
+          .breakdown-col { padding-left: 0; }
+        }
         
         .dash-outer-box {
           width: 100%;
@@ -315,170 +729,14 @@ const AnalysisDashboard = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6" style={{ marginTop: '24px' }}>
-          
-          {/* Mathematics Card */}
-          <div className="subject-frosted-card subject-card-math rounded-3xl p-0 flex flex-col h-full overflow-hidden pb-6">
-            <div className="bg-[#c8e1f5] mx-4 mt-4 p-3 rounded-full flex items-center justify-center shadow-sm">
-              <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center mr-3 overflow-hidden border border-slate-700/50">
-                <img src="/math-symbol.jpg" alt="Math" className="w-full h-full object-cover" />
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 tracking-wide">Mathematics</h3>
-            </div>
-            
-            <div className="px-6 pt-8 flex flex-col flex-grow">
-              <div className="flex justify-between mb-8 px-2">
-                <div className="text-center">
-                  <p className="text-slate-700 text-sm mb-2 font-semibold">Highest Mark</p>
-                  <div className="bg-white rounded-full px-5 py-1.5 shadow-md inline-block">
-                    <p className="text-2xl font-black text-green-700">{Math.round(stats.mathHigh * animProgress)}</p>
-                  </div>
-                </div>
-                <div className="text-center">
-                  <p className="text-slate-700 text-sm mb-2 font-semibold">Lowest Mark</p>
-                  <div className="bg-white rounded-full px-5 py-1.5 shadow-md inline-block">
-                    <p className="text-2xl font-black text-red-700">{Math.round(stats.mathLow * animProgress)}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col items-center flex-grow">
-                <div className="relative mb-6 mt-2 w-[150px] h-[150px]">
-                  <div className="donut-chart shadow-[0_6px_20px_rgba(16,185,129,0.16)]" style={{ background: `conic-gradient(#10b981 0% ${animMathC}%, #ef4444 ${animMathC}% ${animMathC + animMathW}%, #64748b ${animMathC + animMathW}% 100%)` }}>
-                    <div className="donut-inner">
-                      <img src="/math-symbol.jpg" alt="Math" className="w-[60px] h-[60px] object-cover rounded-full border border-slate-300" />
-                    </div>
-                  </div>
-                  <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ overflow: 'visible', zIndex: 5 }}>
-                    {renderChartLabels(animMathC, animMathW, animMathU)}
-                  </svg>
-                </div>
-                
-                <div className="flex justify-center space-x-4 text-xs font-semibold w-full mb-6 mt-2">
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-emerald-500 mr-2"></div><span className="text-slate-700">Correct</span></div>
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-red-500 mr-2"></div><span className="text-slate-700">Wrong</span></div>
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-slate-500 mr-2"></div><span className="text-slate-700">Unattempted</span></div>
-                </div>
-              </div>
-
-              <div className="mt-auto pt-2">
-                <div className="bg-white rounded-full py-3 px-4 grid grid-cols-3 gap-2 text-center shadow-md">
-                  <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Correct</p><p className="text-xl font-black text-emerald-500">{Math.round(stats.m.c * animProgress)}</p></div>
-                  <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Wrong</p><p className="text-xl font-black text-red-500">{Math.round(stats.m.w * animProgress)}</p></div>
-                  <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Unattempted</p><p className="text-xl font-black text-slate-600">{Math.round(stats.m.u * animProgress)}</p></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Physics Card */}
-          <div className="subject-frosted-card subject-card-phy rounded-3xl p-0 flex flex-col h-full overflow-hidden pb-6">
-            <div className="bg-[#bbf7d0] mx-4 mt-4 p-3 rounded-full flex items-center justify-center shadow-sm">
-              <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center mr-3 text-green-400">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5"><circle cx="12" cy="12" r="3"></circle><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(90 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(150 12 12)"></ellipse></svg>
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 tracking-wide">Physics</h3>
-            </div>
-            
-            <div className="px-6 pt-8 flex flex-col flex-grow">
-              <div className="flex justify-between mb-8 px-2">
-                <div className="text-center">
-                  <p className="text-slate-700 text-sm mb-2 font-semibold">Highest Mark</p>
-                  <div className="bg-white rounded-full px-5 py-1.5 shadow-md inline-block">
-                    <p className="text-2xl font-black text-green-700">{Math.round(stats.phyHigh * animProgress)}</p>
-                  </div>
-                </div>
-                <div className="text-center">
-                  <p className="text-slate-700 text-sm mb-2 font-semibold">Lowest Mark</p>
-                  <div className="bg-white rounded-full px-5 py-1.5 shadow-md inline-block">
-                    <p className="text-2xl font-black text-red-700">{Math.round(stats.phyLow * animProgress)}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col items-center flex-grow">
-                <div className="relative mb-6 mt-2 w-[150px] h-[150px]">
-                  <div className="donut-chart shadow-[0_6px_20px_rgba(16,185,129,0.16)]" style={{ background: `conic-gradient(#10b981 0% ${animPhyC}%, #ef4444 ${animPhyC}% ${animPhyC + animPhyW}%, #64748b ${animPhyC + animPhyW}% 100%)` }}>
-                    <div className="donut-inner text-emerald-600">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="w-12 h-12"><circle cx="12" cy="12" r="3"></circle><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(90 12 12)"></ellipse><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(150 12 12)"></ellipse></svg>
-                    </div>
-                  </div>
-                  <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ overflow: 'visible', zIndex: 5 }}>
-                    {renderChartLabels(animPhyC, animPhyW, animPhyU)}
-                  </svg>
-                </div>
-                
-                <div className="flex justify-center space-x-4 text-xs font-semibold w-full mb-6 mt-2">
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-emerald-500 mr-2"></div><span className="text-slate-700">Correct</span></div>
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-red-500 mr-2"></div><span className="text-slate-700">Wrong</span></div>
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-slate-500 mr-2"></div><span className="text-slate-700">Unattempted</span></div>
-                </div>
-              </div>
-
-              <div className="mt-auto pt-2">
-                <div className="bg-white rounded-full py-3 px-4 grid grid-cols-3 gap-2 text-center shadow-md">
-                  <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Correct</p><p className="text-xl font-black text-emerald-500">{Math.round(stats.p.c * animProgress)}</p></div>
-                  <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Wrong</p><p className="text-xl font-black text-red-500">{Math.round(stats.p.w * animProgress)}</p></div>
-                  <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Unattempted</p><p className="text-xl font-black text-slate-600">{Math.round(stats.p.u * animProgress)}</p></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Chemistry Card */}
-          <div className="subject-frosted-card subject-card-chem rounded-3xl p-0 flex flex-col h-full overflow-hidden pb-6">
-            <div className="bg-[#ffe0b2] mx-4 mt-4 p-3 rounded-full flex items-center justify-center shadow-sm">
-              <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center mr-3 text-orange-400">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5"><path d="M9 3h6"></path><path d="M10 3v5l-6 10a2 2 0 001.7 3h12.6a2 2 0 001.7-3l-6-10V3"></path><path d="M6 16h12"></path></svg>
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 tracking-wide">Chemistry</h3>
-            </div>
-            
-            <div className="px-6 pt-8 flex flex-col flex-grow">
-              <div className="flex justify-between mb-8 px-2">
-                <div className="text-center">
-                  <p className="text-slate-700 text-sm mb-2 font-semibold">Highest Mark</p>
-                  <div className="bg-white rounded-full px-5 py-1.5 shadow-md inline-block">
-                    <p className="text-2xl font-black text-green-700">{Math.round(stats.chemHigh * animProgress)}</p>
-                  </div>
-                </div>
-                <div className="text-center">
-                  <p className="text-slate-700 text-sm mb-2 font-semibold">Lowest Mark</p>
-                  <div className="bg-white rounded-full px-5 py-1.5 shadow-md inline-block">
-                    <p className="text-2xl font-black text-red-700">{Math.round(stats.chemLow * animProgress)}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-col items-center flex-grow">
-                <div className="relative mb-6 mt-2 w-[150px] h-[150px]">
-                  <div className="donut-chart shadow-[0_6px_20px_rgba(16,185,129,0.16)]" style={{ background: `conic-gradient(#10b981 0% ${animChemC}%, #ef4444 ${animChemC}% ${animChemC + animChemW}%, #64748b ${animChemC + animChemW}% 100%)` }}>
-                    <div className="donut-inner text-orange-500">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="w-12 h-12"><path d="M9 3h6"></path><path d="M10 3v5l-6 10a2 2 0 001.7 3h12.6a2 2 0 001.7-3l-6-10V3"></path><path d="M6 16h12"></path></svg>
-                    </div>
-                  </div>
-                  <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ overflow: 'visible', zIndex: 5 }}>
-                    {renderChartLabels(animChemC, animChemW, animChemU)}
-                  </svg>
-                </div>
-                
-                <div className="flex justify-center space-x-4 text-xs font-semibold w-full mb-6 mt-2">
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-emerald-500 mr-2"></div><span className="text-slate-700">Correct</span></div>
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-red-500 mr-2"></div><span className="text-slate-700">Wrong</span></div>
-                  <div className="flex items-center"><div className="w-3 h-3 rounded bg-slate-500 mr-2"></div><span className="text-slate-700">Unattempted</span></div>
-                </div>
-              </div>
-
-              <div className="mt-auto pt-2">
-                <div className="bg-white rounded-full py-3 px-4 grid grid-cols-3 gap-2 text-center shadow-md">
-                  <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Correct</p><p className="text-xl font-black text-emerald-500">{Math.round(stats.ch.c * animProgress)}</p></div>
-                  <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Wrong</p><p className="text-xl font-black text-red-500">{Math.round(stats.ch.w * animProgress)}</p></div>
-                  <div><p className="text-[10px] uppercase text-slate-500 mb-1 font-bold">Unattempted</p><p className="text-xl font-black text-slate-600">{Math.round(stats.ch.u * animProgress)}</p></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
+        <div className="subj-rows-stack">
+          {subjectCards.map((card) => (
+            <SubjectAnalysisCard
+              key={card.uid}
+              totalStudents={stats.totalStudents}
+              {...card}
+            />
+          ))}
         </div>
       </div>
   </section>
