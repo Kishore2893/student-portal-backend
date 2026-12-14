@@ -1,13 +1,13 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// Automatically generate the build date (e.g., 28-Nov-2026) whenever built
+// Automatically generate the IST build date (e.g., 14-Dec-2026) whenever built
 const getBuildDate = () => {
-  const d = new Date()
+  const ist = new Date(Date.now() + 5.5 * 60 * 60 * 1000)
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  const day = String(d.getDate()).padStart(2, '0')
-  const month = months[d.getMonth()]
-  const year = d.getFullYear()
+  const day = String(ist.getUTCDate()).padStart(2, '0')
+  const month = months[ist.getUTCMonth()]
+  const year = ist.getUTCFullYear()
   return `${day}-${month}-${year}`
 }
 
