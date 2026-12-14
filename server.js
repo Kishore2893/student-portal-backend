@@ -368,6 +368,115 @@ async function processEvaluationQueue() {
     }
 }
 
+function resolveDigialmAssetUrl(rawSrc, sheetUrl) {
+    if (!rawSrc || typeof rawSrc !== 'string') return '';
+    const trimmed = rawSrc.trim();
+    if (!trimmed) return '';
+    if (/\/?(?:right|wrong|correct|incorrect|tick|cross)\.(?:gif|png|jpg)$/i.test(trimmed)) return '';
+    if (/^data:image\//i.test(trimmed)) return trimmed;
+    try {
+        return new URL(trimmed, sheetUrl).href;
+    } catch {
+        return trimmed;
+    }
+}
+
+function extractQuestionMedia($, el, sheetUrl, isSectionB, optionIdMap) {
+    let $qPanel = $(el).closest('.question-pnl');
+    if ($qPanel.length === 0) {
+        $qPanel = $(el).hasClass('menu-tbl') && $(el).parent().find('table.questionRowTbl').length > 0
+            ? $(el).parent()
+            : $(el);
+    }
+
+    let $qContent = $qPanel.find('table.questionRowTbl').first();
+    if ($qContent.length === 0) {
+        $qContent = $qPanel;
+    }
+
+    const optionMedia = {};
+    const optionMatchedRows = new Set();
+
+    $qContent.find('tr').each((_, rowEl) => {
+        const $row = $(rowEl);
+        if ($row.find('table.menu-tbl').length > 0 || $row.closest('table.menu-tbl').length > 0) return;
+
+        const rowText = $row.text().replace(/\s+/g, ' ').trim();
+        if (!rowText && $row.find('img').length === 0) return;
+        if (/Question\s*ID\s*:|Option\s*[1-4]\s*ID\s*:|Chosen\s*Option\s*:|Given\s*Answer\s*:|Question\s*Type\s*:/i.test(rowText)) {
+            return;
+        }
+
+        const optMatch = rowText.match(/^(?:[✓✗✕✔]\s*)?([1-4])\.\s*(.*)$/);
+        if (optMatch) {
+            const optNum = optMatch[1];
+            if (!optionMedia[optNum]) {
+                let optImg = '';
+                $row.find('img').each((__, imgEl) => {
+                    if (optImg) return;
+                    const resolved = resolveDigialmAssetUrl($(imgEl).attr('src'), sheetUrl);
+                    if (resolved) optImg = resolved;
+                });
+                const optText = (optMatch[2] || '').replace(/\s+/g, ' ').trim();
+                optionMedia[optNum] = { imgSrc: optImg, text: optText };
+                optionMatchedRows.add(rowEl);
+            }
+        }
+    });
+
+    const questionImgs = [];
+    const textChunks = [];
+    $qContent.find('tr').each((_, rowEl) => {
+        if (optionMatchedRows.has(rowEl)) return;
+        const $row = $(rowEl);
+        if ($row.find('table.menu-tbl').length > 0 || $row.closest('table.menu-tbl').length > 0) return;
+        if ($row.find('tr').toArray().some(inner => optionMatchedRows.has(inner))) return;
+
+        const rowText = $row.text().replace(/\s+/g, ' ').trim();
+        if (/Question\s*ID\s*:|Option\s*[1-4]\s*ID\s*:|Chosen\s*Option\s*:|Given\s*Answer\s*:|Question\s*Type\s*:/i.test(rowText)) {
+            return;
+        }
+
+        $row.find('img').each((__, imgEl) => {
+            if ($(imgEl).closest('table.menu-tbl').length > 0) return;
+            const resolved = resolveDigialmAssetUrl($(imgEl).attr('src'), sheetUrl);
+            if (resolved && !questionImgs.includes(resolved)) {
+                questionImgs.push(resolved);
+            }
+        });
+
+        const cleanedText = rowText
+            .replace(/^Q\.\s*\d+\s*/i, '')
+            .replace(/^Options?\s*:?\s*/i, '')
+            .replace(/^Ans\s*:?\s*/i, '')
+            .trim();
+        if (cleanedText && !/^[1-4]\.$/.test(cleanedText)) {
+            textChunks.push(cleanedText);
+        }
+    });
+
+    const labels = ['A', 'B', 'C', 'D'];
+    const options = isSectionB
+        ? []
+        : [1, 2, 3, 4].map((num, idx) => {
+            const key = String(num);
+            return {
+                label: labels[idx],
+                num: key,
+                optionId: optionIdMap[key] || '',
+                imgSrc: optionMedia[key]?.imgSrc || '',
+                text: optionMedia[key]?.text || ''
+            };
+        });
+
+    return {
+        questionImg: questionImgs[0] || '',
+        questionImgs,
+        questionText: textChunks.join(' ').trim(),
+        options
+    };
+}
+
 async function evaluateSheetTask(req, res, url, cleanUrl) {
     // Re-check 0-second cache in case an earlier queued request already evaluated this URL
     if (evaluationCache.has(cleanUrl)) {
@@ -476,6 +585,21 @@ async function evaluateSheetTask(req, res, url, cleanUrl) {
                 let keyInfo = MASTER_KEY_MAP[qId] || Object.entries(MASTER_KEY_MAP).find(([k]) => qId.includes(k) || k.includes(qId))?.[1];
                 if (!keyInfo) return;
 
+                const media = extractQuestionMedia($, el, url, isSectionB, optionIdMap);
+                const buildQuestionRecord = (status, marks, extra = {}) => ({
+                    questionId: qId,
+                    status,
+                    section: isSectionB ? "B" : "A",
+                    marks,
+                    isDrop: !!keyInfo.isDrop,
+                    correctKeys: Array.isArray(keyInfo.keys) ? keyInfo.keys : [],
+                    questionImg: media.questionImg,
+                    questionImgs: media.questionImgs,
+                    questionText: media.questionText,
+                    options: media.options,
+                    ...extra
+                });
+
                 if (keyInfo.isDrop) {
                     totalMarks += 4;
                     correctCount++;
@@ -489,7 +613,7 @@ async function evaluateSheetTask(req, res, url, cleanUrl) {
                     }
                     subjects[currentSub].totalMarks += 4;
                     
-                    subjects[currentSub].questions.push({ questionId: qId, status: "Correct" });
+                    subjects[currentSub].questions.push(buildQuestionRecord("Correct", 4));
                     return;
                 }
 
@@ -509,11 +633,15 @@ async function evaluateSheetTask(req, res, url, cleanUrl) {
                     }
                 }
 
+                const studentSelectionMeta = isSectionB
+                    ? { chosenAnswer }
+                    : { studentOptionId, chosenOptionNum: chosenOptionNum || '--' };
+
                 if (!isAttempted) {
                     unattemptedCount++;
                     subjects[currentSub].unattempted++;
                     
-                    subjects[currentSub].questions.push({ questionId: qId, status: "Unattempted" });
+                    subjects[currentSub].questions.push(buildQuestionRecord("Unattempted", 0, studentSelectionMeta));
                     return;
                 }
 
@@ -555,7 +683,7 @@ async function evaluateSheetTask(req, res, url, cleanUrl) {
                     }
                     subjects[currentSub].totalMarks += 4;
                     
-                    subjects[currentSub].questions.push({ questionId: qId, status: "Correct" });
+                    subjects[currentSub].questions.push(buildQuestionRecord("Correct", 4, studentSelectionMeta));
                 } else {
                     totalMarks -= 1;
                     wrongCount++;
@@ -569,7 +697,7 @@ async function evaluateSheetTask(req, res, url, cleanUrl) {
                     }
                     subjects[currentSub].totalMarks -= 1;
                     
-                    subjects[currentSub].questions.push({ questionId: qId, status: "Wrong" });
+                    subjects[currentSub].questions.push(buildQuestionRecord("Wrong", -1, studentSelectionMeta));
                 }
             }
         });
