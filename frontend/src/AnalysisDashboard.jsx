@@ -19,11 +19,11 @@ const makeAnnularSectorPath = (cx, cy, rIn, rOut, a1Deg, a2Deg) => {
 };
 
 const AccuracyDonut = ({ uid, totalStudents, animC, animW, animU, displayC, displayW, displayU, centerSymbol }) => {
-  const rIn = 28.5;
-  const rOut = 39.5;
+  const rIn = 34.5;
+  const rOut = 48.0;
   const rMid = (rIn + rOut) / 2;
-  const cx = 124;
-  const cy = 44;
+  const cx = 142;
+  const cy = 54;
 
   const hasData = totalStudents > 0;
   const showCorrect = hasData && displayC >= 1;
@@ -131,7 +131,7 @@ const AccuracyDonut = ({ uid, totalStudents, animC, animW, animU, displayC, disp
   const uyDot = cy + rMid * Math.sin(uRad);
 
   return (
-    <svg width="280" height="88" viewBox="0 0 280 88" style={{ overflow: 'visible', maxWidth: '100%' }}>
+    <svg width="316" height="108" viewBox="0 0 316 108" style={{ overflow: 'visible', maxWidth: '100%' }}>
       <defs>
         <filter id={`donutShadow_${uid}`} x="-25%" y="-25%" width="150%" height="150%">
           <feDropShadow dx="0" dy="3" stdDeviation="4" floodColor={hasData ? '#10b981' : '#64748b'} floodOpacity="0.18" />
@@ -157,35 +157,35 @@ const AccuracyDonut = ({ uid, totalStudents, animC, animW, animU, displayC, disp
 
       {wedgeElements}
 
-      <circle cx={cx} cy={cy} r={rIn} fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.1" />
+      <circle cx={cx} cy={cy} r={rIn} fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.2" />
       <circle cx={cx} cy={cy} r={rIn - 1.8} fill="none" stroke="rgba(15,23,42,0.04)" strokeWidth="2.2" />
 
       <g transform={`translate(${cx}, ${cy})`}>{centerSymbol}</g>
 
       {showCorrect && (
         <>
-          <circle cx={cxDot} cy={cyDot} r="2.4" fill="#047857" />
-          <polyline points={`${cxDot.toFixed(1)},${cyDot.toFixed(1)} 78,73 58,73`} fill="none" stroke="#059669" strokeWidth="1.35" />
-          <text x="53" y="70" textAnchor="end" fontSize="12" fontWeight="800" fill="#059669">{displayC}%</text>
-          <text x="53" y="82" textAnchor="end" fontSize="9.8" fontWeight="600" fill="#475569">Correct</text>
+          <circle cx={cxDot} cy={cyDot} r="2.8" fill="#047857" />
+          <polyline points={`${cxDot.toFixed(1)},${cyDot.toFixed(1)} 82,88 60,88`} fill="none" stroke="#059669" strokeWidth="1.5" />
+          <text x="54" y="85" textAnchor="end" fontSize="14" fontWeight="800" fill="#059669">{displayC}%</text>
+          <text x="54" y="99" textAnchor="end" fontSize="11" fontWeight="600" fill="#475569">Correct</text>
         </>
       )}
 
       {showWrong && (
         <>
-          <circle cx={wxDot} cy={wyDot} r="2.4" fill="#dc2626" />
-          <polyline points={`${wxDot.toFixed(1)},${wyDot.toFixed(1)} 176,14 192,14`} fill="none" stroke="#dc2626" strokeWidth="1.35" />
-          <text x="197" y="17" textAnchor="start" fontSize="12" fontWeight="800" fill="#dc2626">{displayW}%</text>
-          <text x="197" y="29" textAnchor="start" fontSize="9.8" fontWeight="600" fill="#475569">Wrong</text>
+          <circle cx={wxDot} cy={wyDot} r="2.8" fill="#dc2626" />
+          <polyline points={`${wxDot.toFixed(1)},${wyDot.toFixed(1)} 202,16 220,16`} fill="none" stroke="#dc2626" strokeWidth="1.5" />
+          <text x="225" y="19" textAnchor="start" fontSize="14" fontWeight="800" fill="#dc2626">{displayW}%</text>
+          <text x="225" y="33" textAnchor="start" fontSize="11" fontWeight="600" fill="#475569">Wrong</text>
         </>
       )}
 
       {showUnatt && (
         <>
-          <circle cx={uxDot} cy={uyDot} r="2.4" fill="#64748b" />
-          <line x1={uxDot} y1={uyDot} x2="192" y2={uyDot} stroke="#94a3b8" strokeWidth="1.25" />
-          <text x="197" y={uyDot + 3} textAnchor="start" fontSize="12" fontWeight="800" fill="#334155">{displayU}%</text>
-          <text x="197" y={uyDot + 14.5} textAnchor="start" fontSize="9.8" fontWeight="600" fill="#475569">Unattempted</text>
+          <circle cx={uxDot} cy={uyDot} r="2.8" fill="#64748b" />
+          <line x1={uxDot} y1={uyDot} x2="220" y2={uyDot} stroke="#94a3b8" strokeWidth="1.4" />
+          <text x="225" y={uyDot + 3} textAnchor="start" fontSize="14" fontWeight="800" fill="#334155">{displayU}%</text>
+          <text x="225" y={uyDot + 17} textAnchor="start" fontSize="11" fontWeight="600" fill="#475569">Unattempted</text>
         </>
       )}
     </svg>
@@ -217,7 +217,7 @@ const SubjectAnalysisCard = ({
   const displayU = totalStudents > 0 ? Math.max(0, 100 - displayC - displayW) : 0;
 
   // Continuous unrounded height so lollipop stems glide smoothly at 60fps without stepping
-  const calcStemHeight = (animVal) => (animVal > 0 ? Math.min(34, (animVal / 25) * 34) : 0);
+  const calcStemHeight = (animVal) => (animVal > 0 ? Math.min(44, (animVal / 25) * 44) : 0);
   const lolItems = [
     { label: 'Correct', val: qCorrect, animVal: animQCorrect, color: '#10b981', textColor: '#059669', ringBg: 'rgba(16,185,129,0.18)', grad: 'linear-gradient(180deg, #10b981 0%, rgba(16,185,129,0.08) 100%)' },
     { label: 'Wrong', val: qWrong, animVal: animQWrong, color: '#ef4444', textColor: '#dc2626', ringBg: 'rgba(239,68,68,0.18)', grad: 'linear-gradient(180deg, #ef4444 0%, rgba(239,68,68,0.08) 100%)' },
@@ -402,15 +402,15 @@ const AnalysisDashboard = () => {
       hoverClass: 'hover-math',
       ribbonGrad: 'linear-gradient(90deg, #1d4ed8 0%, #3b82f6 100%)',
       ribbonSymbol: (
-        <span style={{ width: '21px', height: '21px', borderRadius: '50%', background: '#1e293b', border: '1px solid rgba(255,255,255,0.35)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
+        <span style={{ width: '23px', height: '23px', borderRadius: '50%', background: '#1e293b', border: '1px solid rgba(255,255,255,0.35)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
           <img src="/math-symbol.jpg" alt="Math" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         </span>
       ),
       centerSymbol: (
         <>
-          <defs><clipPath id="mathCircleClip"><circle cx="0" cy="0" r="22" /></clipPath></defs>
-          <image href="/math-symbol.jpg" x="-22" y="-22" width="44" height="44" preserveAspectRatio="xMidYMid slice" clipPath="url(#mathCircleClip)" />
-          <circle cx="0" cy="0" r="22" fill="none" stroke="#cbd5e1" strokeWidth="1.1" />
+          <defs><clipPath id="mathCircleClip"><circle cx="0" cy="0" r="25" /></clipPath></defs>
+          <image href="/math-symbol.jpg" x="-25" y="-25" width="50" height="50" preserveAspectRatio="xMidYMid slice" clipPath="url(#mathCircleClip)" />
+          <circle cx="0" cy="0" r="25" fill="none" stroke="#cbd5e1" strokeWidth="1.2" />
         </>
       ),
       highMark: Math.round(stats.mathHigh * animProgress),
@@ -431,8 +431,8 @@ const AnalysisDashboard = () => {
       hoverClass: 'hover-phy',
       ribbonGrad: 'linear-gradient(90deg, #059669 0%, #10b981 100%)',
       ribbonSymbol: (
-        <span style={{ width: '21px', height: '21px', borderRadius: '50%', background: '#1e293b', border: '1px solid rgba(255,255,255,0.35)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#4ade80', flexShrink: 0 }}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+        <span style={{ width: '23px', height: '23px', borderRadius: '50%', background: '#1e293b', border: '1px solid rgba(255,255,255,0.35)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#4ade80', flexShrink: 0 }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="3" />
             <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)" />
             <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(90 12 12)" />
@@ -441,8 +441,8 @@ const AnalysisDashboard = () => {
         </span>
       ),
       centerSymbol: (
-        <g transform="translate(-18,-18)">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <g transform="translate(-21,-21)">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="3" />
             <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)" />
             <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(90 12 12)" />
@@ -468,8 +468,8 @@ const AnalysisDashboard = () => {
       hoverClass: 'hover-chem',
       ribbonGrad: 'linear-gradient(90deg, #ea580c 0%, #f97316 100%)',
       ribbonSymbol: (
-        <span style={{ width: '21px', height: '21px', borderRadius: '50%', background: '#1e293b', border: '1px solid rgba(255,255,255,0.35)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#fb923c', flexShrink: 0 }}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+        <span style={{ width: '23px', height: '23px', borderRadius: '50%', background: '#1e293b', border: '1px solid rgba(255,255,255,0.35)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#fb923c', flexShrink: 0 }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 3h6" />
             <path d="M10 3v5l-6 10a2 2 0 001.7 3h12.6a2 2 0 001.7-3l-6-10V3" />
             <path d="M6 16h12" />
@@ -477,8 +477,8 @@ const AnalysisDashboard = () => {
         </span>
       ),
       centerSymbol: (
-        <g transform="translate(-18,-18)">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#f97316" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <g transform="translate(-21,-21)">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#f97316" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 3h6" />
             <path d="M10 3v5l-6 10a2 2 0 001.7 3h12.6a2 2 0 001.7-3l-6-10V3" />
             <path d="M6 16h12" />
@@ -515,7 +515,7 @@ const AnalysisDashboard = () => {
           display: flex;
           flex-direction: column;
           gap: 10px;
-          margin-top: 14px;
+          margin-top: 10px;
         }
         .subj-row-card {
           position: relative;
@@ -524,7 +524,7 @@ const AnalysisDashboard = () => {
           border-radius: 15px;
           box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.06);
           overflow: hidden;
-          padding: 7px 20px 8px 18px;
+          padding: 6px 22px 7px 18px;
           transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
         }
         .hover-math { border-top: 3.5px solid #bfdbfe; }
@@ -552,67 +552,68 @@ const AnalysisDashboard = () => {
           position: absolute;
           top: 0;
           left: 0;
-          width: 156px;
+          width: 168px;
           display: inline-flex;
           align-items: center;
           justify-content: flex-start;
           gap: 8px;
           color: #ffffff;
-          font-size: 13.5px;
+          font-size: 14.5px;
           font-weight: 700;
           padding: 3.5px 14px 3.5px 11px;
-          border-bottom-right-radius: 10px;
+          border-bottom-right-radius: 11px;
           box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
         }
         .subj-ribbon-ico { display: inline-flex; align-items: center; justify-content: center; }
         .subj-row-grid {
           display: grid;
-          grid-template-columns: 1.05fr 1px 1.28fr 1px 1.02fr;
+          grid-template-columns: 1.05fr 1px 1.25fr 1px 1.0fr;
           align-items: center;
-          gap: 16px;
-          padding-top: 12px;
+          gap: 18px;
+          padding-top: 2px;
         }
-        .v-divider { width: 1px; height: 80px; background: #e2e8f0; }
-        .marks-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .mark-box { border-radius: 10px; padding: 9px 12px; display: flex; flex-direction: column; gap: 3px; }
+        .v-divider { width: 1px; height: 96px; background: #e2e8f0; }
+        .marks-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 22px; }
+        .mark-box { border-radius: 11px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
         .mark-hi { background: #f0fdf4; border: 1px solid #bbf7d0; }
         .mark-lo { background: #fef2f2; border: 1px solid #fecaca; }
-        .mark-label { font-size: 11.5px; font-weight: 600; color: #334155; }
+        .mark-label { font-size: 12.5px; font-weight: 600; color: #334155; }
         .mark-val-row { display: flex; align-items: baseline; gap: 4px; }
-        .mark-num-hi { font-size: 22px; font-weight: 900; color: #15803d; line-height: 1; }
-        .mark-num-lo { font-size: 22px; font-weight: 900; color: #dc2626; line-height: 1; }
-        .mark-den { font-size: 11.5px; font-weight: 600; color: #64748b; }
-        .mark-arrow-hi { font-size: 10px; color: #16a34a; margin-left: 2px; }
-        .mark-arrow-lo { font-size: 10px; color: #dc2626; margin-left: 2px; }
-        .chart-col { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
-        .col-heading { font-size: 12px; font-weight: 700; color: #0f172a; margin-bottom: 0; }
-        .breakdown-col { display: flex; flex-direction: column; align-items: center; justify-content: center; padding-left: 6px; }
-        .breakdown-title { font-size: 12px; font-weight: 700; color: #0f172a; margin-bottom: 6px; }
+        .mark-num-hi { font-size: 26px; font-weight: 900; color: #15803d; line-height: 1; }
+        .mark-num-lo { font-size: 26px; font-weight: 900; color: #dc2626; line-height: 1; }
+        .mark-den { font-size: 12.5px; font-weight: 600; color: #64748b; }
+        .mark-arrow-hi { font-size: 11px; color: #16a34a; margin-left: 2px; }
+        .mark-arrow-lo { font-size: 11px; color: #dc2626; margin-left: 2px; }
+        .chart-col { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .col-heading { font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 2px; }
+        .breakdown-col { display: flex; flex-direction: column; align-items: center; justify-content: center; padding-left: 4px; }
+        .breakdown-title { font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
         .lollipop-area {
-          width: 100%; max-width: 246px; height: 66px; position: relative;
-          display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; padding-bottom: 18px;
+          width: 100%; max-width: 276px; height: 78px; position: relative;
+          display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; padding-bottom: 20px;
         }
-        .lollipop-baseline { position: absolute; left: 6px; right: 6px; bottom: 18px; height: 1px; background: #cbd5e1; }
+        .lollipop-baseline { position: absolute; left: 6px; right: 6px; bottom: 20px; height: 1px; background: #cbd5e1; }
         .lollipop-item { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; position: relative; z-index: 2; }
-        .lol-val { font-size: 12px; font-weight: 800; margin-bottom: 2.5px; line-height: 1; }
+        .lol-val { font-size: 13.5px; font-weight: 800; margin-bottom: 3px; line-height: 1; }
         .lol-stem-wrap { display: flex; flex-direction: column; align-items: center; }
-        .lol-dot { width: 7px; height: 7px; border-radius: 50%; margin-bottom: -1px; }
-        .lol-stem { width: 2.8px; border-radius: 2px 2px 0 0; }
-        .lol-lbl { position: absolute; bottom: -16px; font-size: 10px; font-weight: 600; color: #475569; white-space: nowrap; }
+        .lol-dot { width: 8px; height: 8px; border-radius: 50%; margin-bottom: -1px; }
+        .lol-stem { width: 3px; border-radius: 2px 2px 0 0; }
+        .lol-lbl { position: absolute; bottom: -18px; font-size: 11px; font-weight: 600; color: #475569; white-space: nowrap; }
         @media (max-width: 860px) {
-          .subj-row-card { padding: 12px 14px; }
-          .subj-row-grid { grid-template-columns: 1fr; gap: 12px; padding-top: 22px; }
+          .subj-row-card { padding: 14px 14px; }
+          .subj-row-grid { grid-template-columns: 1fr; gap: 14px; padding-top: 24px; }
+          .marks-col { padding-top: 6px; }
           .v-divider { width: 100%; height: 1px; }
           .breakdown-col { padding-left: 0; }
         }
         
         .dash-outer-box {
           width: 100%;
-          max-width: 1200px;
+          max-width: 1180px;
           background: linear-gradient(135deg, #dce6fc 0%, #eff5ff 55%, #e3f1f4 100%);
           border: 1.5px solid #8aa9eb;
-          border-radius: 24px;
-          padding: 20px 26px 22px;
+          border-radius: 22px;
+          padding: 14px 22px 16px;
           box-shadow: 0 12px 32px -5px rgba(37, 99, 235, 0.12);
           transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
           box-sizing: border-box;
@@ -626,9 +627,9 @@ const AnalysisDashboard = () => {
         .kpi-border-hi {
           background: #ffffff;
           border: 1.5px solid #0284c7;
-          border-top: 6px solid #0284c7;
-          border-radius: 20px;
-          padding: 12px 22px;
+          border-top: 5.5px solid #0284c7;
+          border-radius: 17px;
+          padding: 10px 20px;
           box-shadow: 0 4px 16px rgba(2, 132, 199, 0.12);
           transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
         }
@@ -642,9 +643,9 @@ const AnalysisDashboard = () => {
         .kpi-border-lo {
           background: #ffffff;
           border: 1.5px solid #ea580c;
-          border-top: 6px solid #ea580c;
-          border-radius: 20px;
-          padding: 12px 22px;
+          border-top: 5.5px solid #ea580c;
+          border-radius: 17px;
+          padding: 10px 20px;
           box-shadow: 0 4px 16px rgba(234, 88, 12, 0.12);
           transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
         }
@@ -657,7 +658,7 @@ const AnalysisDashboard = () => {
 
         @media (max-width: 768px) {
           .dash-outer-box {
-            padding: 18px 14px;
+            padding: 16px 14px;
             border-radius: 18px;
           }
           .kpi-border-hi, .kpi-border-lo {
@@ -668,16 +669,16 @@ const AnalysisDashboard = () => {
       `}</style>
 
       <div className="dash-outer-box">
-        <header className="text-center mb-4">
+        <header className="text-center mb-3">
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
             JEE Main 2027 <span className="text-[#0284c7]">Live Exam Analysis Dashboard</span>
           </h2>
-          <p className="text-slate-600 text-xs sm:text-sm mt-1 font-semibold">
+          <p className="text-slate-600 text-xs sm:text-sm mt-0.5 font-semibold">
             Aggregated performance analytics from over <span className="text-[#0284c7] font-bold">{Math.round(stats.totalStudents * animProgress)}</span> evaluated student response sheets
           </p>
         </header>
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             
@@ -689,7 +690,7 @@ const AnalysisDashboard = () => {
                 </div>
                 <div>
                   <h3 className="text-slate-900 text-xs sm:text-sm font-extrabold uppercase tracking-wide">Overall Highest Score</h3>
-                  <p className="text-slate-500 text-[11px] sm:text-xs mt-0.5 font-medium">Top candidate evaluated score</p>
+                  <p className="text-slate-500 text-[11px] sm:text-xs mt-0.5 font-medium">Highest recorded score</p>
                 </div>
               </div>
               <div className="text-right shrink-0 pl-2">
