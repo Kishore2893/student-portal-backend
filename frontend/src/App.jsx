@@ -1488,11 +1488,11 @@ function App() {
   const [showNotAvailableModal, setShowNotAvailableModal] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
-  const BASELINE_COUNT = 111;
+  const BASELINE_COUNT = 391;
   const [visitorCount, setVisitorCount] = useState(() => {
     const saved = localStorage.getItem('portal_visitor_count');
     const parsed = saved ? parseInt(saved, 10) : 0;
-    return (parsed >= BASELINE_COUNT && parsed < 1000000) ? parsed : 129;
+    return (parsed >= BASELINE_COUNT && parsed < 1000000) ? parsed : BASELINE_COUNT;
   });
 
   // 🔑 Check NTA Answer Key Availability Status Dynamically (Supabase first, backend fallback)
@@ -1534,16 +1534,29 @@ function App() {
     let isMounted = true;
 
     const syncVisitor = async () => {
-      // 1. Try Render backend with 3.5s timeout
+      let deviceId = localStorage.getItem('portal_device_uid');
+      if (!deviceId) {
+        deviceId = (typeof crypto !== 'undefined' && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+        localStorage.setItem('portal_device_uid', deviceId);
+      }
+      const alreadyCounted = localStorage.getItem('portal_device_counted') === '1';
+
+      // 1. Try Render backend with 3.5s timeout (Backend increments only once per unique device)
       try {
         const controller = new AbortController();
         const tid = setTimeout(() => controller.abort(), 3500);
-        const res = await fetch('https://student-portal-backend-vo2b.onrender.com/api/visitor-count', { signal: controller.signal });
+        const res = await fetch(
+          `https://student-portal-backend-vo2b.onrender.com/api/visitor-count?deviceId=${encodeURIComponent(deviceId)}&counted=${alreadyCounted ? '1' : '0'}`,
+          { signal: controller.signal }
+        );
         clearTimeout(tid);
 
         if (res.ok) {
           const data = await res.json();
           if (data && data.count && isMounted) {
+            localStorage.setItem('portal_device_counted', '1');
             setVisitorCount(prev => {
               const next = Math.max(prev || 0, data.count, BASELINE_COUNT);
               localStorage.setItem('portal_visitor_count', next.toString());
@@ -1556,28 +1569,34 @@ function App() {
         // Backend sleeping/restarting, fetch directly from Cloud KV
       }
 
-      // 2. Direct Cloud KV Fallback (Instant 0s fallback, active even if Render sleeps)
+      // 2. Direct Cloud KV Fallback (Increments only if this device was never counted)
       try {
         const kvRes = await fetch('https://keyvalue.immanuel.co/api/KeyVal/GetValue/cehdzg7o/visitor_count');
         const kvText = await kvRes.text();
         const rawVal = kvText ? kvText.replace(/["']/g, '') : '';
         const cloudCount = parseInt(rawVal, 10);
-        if (!isNaN(cloudCount) && cloudCount >= BASELINE_COUNT && isMounted) {
-          const next = cloudCount + 1;
+        const baseVal = !isNaN(cloudCount) ? Math.max(cloudCount, BASELINE_COUNT) : BASELINE_COUNT;
+        if (isMounted) {
+          const next = alreadyCounted ? baseVal : (baseVal + 1);
+          localStorage.setItem('portal_device_counted', '1');
           setVisitorCount(prev => {
             const finalVal = Math.max(prev || 0, next, BASELINE_COUNT);
             localStorage.setItem('portal_visitor_count', finalVal.toString());
             return finalVal;
           });
-          fetch(`https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/cehdzg7o/visitor_count/${next}`, { method: 'POST' }).catch(() => {});
+          if (!alreadyCounted || (!isNaN(cloudCount) && cloudCount < BASELINE_COUNT)) {
+            fetch(`https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/cehdzg7o/visitor_count/${next}`, { method: 'POST' }).catch(() => {});
+          }
           return;
         }
       } catch (e) {}
 
-      // 3. Fallback increment
+      // 3. Offline fallback (Increment only once per device)
       if (isMounted) {
+        localStorage.setItem('portal_device_counted', '1');
         setVisitorCount(prev => {
-          const next = Math.max((prev || BASELINE_COUNT) + 1, BASELINE_COUNT);
+          const base = Math.max(prev || 0, BASELINE_COUNT);
+          const next = alreadyCounted ? base : base + 1;
           localStorage.setItem('portal_visitor_count', next.toString());
           return next;
         });
@@ -2855,6 +2874,12 @@ function App() {
                   -ms-user-select: none !important;
                   user-select: none !important;
                 }
+                @media (min-width: 900px) and (min-height: 680px) {
+                  .tab1-expanded-shell {
+                    height: 100vh !important;
+                    max-height: 100vh !important;
+                  }
+                }
               `}</style>
 
               {/* Top Full-Page Action Bar (Back to Home + Download JPG) */}
@@ -3226,7 +3251,8 @@ function App() {
             (scoreData.subjects?.Chemistry?.questions?.length || 0) || 75;
           return (
             <div 
-              id={isDownload ? "scorecard-download-canvas" : "scorecard-modal-content"} 
+              id={isDownload ? "scorecard-download-canvas" : "scorecard-modal-content"}
+              className={!isDownload && reportTab === 'scorecard' ? 'tab1-expanded-shell' : undefined}
               style={{ 
                 backgroundColor: isLight ? '#f1f5f9' : '#071022', 
                 width: isDownload ? '980px' : '100%', 
@@ -3252,6 +3278,12 @@ function App() {
                   -moz-user-select: none !important;
                   -ms-user-select: none !important;
                   user-select: none !important;
+                }
+                @media (min-width: 900px) and (min-height: 680px) {
+                  .tab1-expanded-shell {
+                    height: 100vh !important;
+                    max-height: 100vh !important;
+                  }
                 }
               `}</style>
             
@@ -3356,14 +3388,15 @@ function App() {
                 />
                 </div>
               ) : (
-              <div style={{ padding: isDownload ? '15px 25px' : '11px 22px 14px', flex: 1, width: '100%', maxWidth: isDownload ? undefined : '1140px', margin: isDownload ? undefined : '0 auto', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: isDownload ? 'flex-start' : 'space-between' }}>
+              <div style={{ padding: isDownload ? '15px 25px' : '14px 22px 16px', flex: 1, minHeight: 0, width: '100%', maxWidth: isDownload ? undefined : '1180px', margin: isDownload ? undefined : '0 auto', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: isDownload ? undefined : '12px' }}>
                 {/* Student Info */}
                 <div style={{ 
                   display: isDownload ? 'flex' : 'grid', 
                   gridTemplateColumns: isDownload ? undefined : 'repeat(auto-fit, minmax(130px, 1fr))',
                   flexWrap: isDownload ? 'nowrap' : undefined, 
-                  gap: '8px', 
-                  marginBottom: isDownload ? '15px' : '10px', 
+                  gap: isDownload ? '8px' : '10px', 
+                  marginBottom: isDownload ? '15px' : '0px',
+                  flexShrink: 0,
                   width: '100%' 
                 }}>
                   {[
@@ -3373,48 +3406,48 @@ function App() {
                     { label: "Test Date:", value: scoreData.studentInfo?.examDate || "N/A", flex: '1' },
                     { label: "Test Time:", value: scoreData.studentInfo?.examShift === 'Shift2' ? '3:00 PM - 6:00 PM' : '9:00 AM - 12:00 PM', flex: '1.2' }
                   ].map((info, idx) => (
-                    <div key={idx} style={{ backgroundColor: isLight ? '#ffffff' : '#475569', borderRadius: '8px', padding: isDownload ? '8px 10px' : '6px 10px', flex: isDownload ? info.flex : undefined, minWidth: '0', border: isLight ? '1px solid #cbd5e1' : '1px solid #64748b' }}>
-                      <div style={{ color: isLight ? '#64748b' : '#cbd5e1', fontSize: '10px', marginBottom: '2px', whiteSpace: 'nowrap', lineHeight: '1.2' }}>{info.label}</div>
-                      <div style={{ color: isLight ? '#0f172a' : '#ffffff', fontSize: '12px', fontWeight: '700', whiteSpace: 'nowrap', lineHeight: '1.3' }}>{info.value}</div>
+                    <div key={idx} style={{ backgroundColor: isLight ? '#ffffff' : '#475569', borderRadius: isDownload ? '8px' : '10px', padding: isDownload ? '8px 10px' : '11px 14px', flex: isDownload ? info.flex : undefined, minWidth: '0', border: isLight ? '1px solid #cbd5e1' : '1px solid #64748b', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                      <div style={{ color: isLight ? '#64748b' : '#cbd5e1', fontSize: isDownload ? '10px' : '11px', marginBottom: '3px', whiteSpace: 'nowrap', lineHeight: '1.2' }}>{info.label}</div>
+                      <div style={{ color: isLight ? '#0f172a' : '#ffffff', fontSize: isDownload ? '12px' : '13.5px', fontWeight: '700', whiteSpace: 'nowrap', lineHeight: '1.3' }}>{info.value}</div>
                     </div>
                   ))}
                 </div>
 
                 {/* Subject Score Matrix Table */}
-                <div style={{ backgroundColor: isLight ? '#ffffff' : '#f8fafc', border: isLight ? '1px solid #cbd5e1' : 'none', borderRadius: '12px', padding: isDownload ? '15px' : '10px 14px', marginBottom: isDownload ? '15px' : '10px' }}>
-                  <h3 style={{ margin: isDownload ? '0 0 10px 0' : '0 0 6px 0', fontSize: isDownload ? '16px' : '14px', color: '#0f172a' }}>Subject Score Matrix Table</h3>
-                  <div style={{ overflowX: isDownload ? 'visible' : 'auto', WebkitOverflowScrolling: 'touch' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr 1fr 1fr', gap: isDownload ? '10px' : '8px', minWidth: isDownload ? undefined : '420px' }}>
+                <div style={{ backgroundColor: isLight ? '#ffffff' : '#f8fafc', border: isLight ? '1px solid #cbd5e1' : 'none', borderRadius: isDownload ? '12px' : '14px', padding: isDownload ? '15px' : '15px 18px', marginBottom: isDownload ? '15px' : '0px', flex: isDownload ? undefined : 1.45, minHeight: 0, display: isDownload ? 'block' : 'flex', flexDirection: 'column' }}>
+                  <h3 style={{ margin: isDownload ? '0 0 10px 0' : '0 0 10px 0', fontSize: isDownload ? '16px' : '15.5px', color: '#0f172a', flexShrink: 0 }}>Subject Score Matrix Table</h3>
+                  <div style={{ overflowX: isDownload ? 'visible' : 'auto', WebkitOverflowScrolling: 'touch', flex: isDownload ? undefined : 1, display: isDownload ? 'block' : 'flex', flexDirection: 'column' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: isDownload ? '110px 1fr 1fr 1fr' : '125px 1fr 1fr 1fr', gridTemplateRows: isDownload ? undefined : 'auto 1fr 1fr', gap: isDownload ? '10px' : '10px', minWidth: isDownload ? undefined : '440px', flex: isDownload ? undefined : 1 }}>
                       <div></div>
-                      <div style={{ background: 'linear-gradient(90deg, #1e3a8a, #3b82f6)', color: 'white', textAlign: 'center', padding: isDownload ? '8px' : '6px', borderRadius: '25px', fontWeight: 'bold', fontSize: '12.5px' }}>Mathematics</div>
-                      <div style={{ background: 'linear-gradient(90deg, #14532d, #22c55e)', color: 'white', textAlign: 'center', padding: isDownload ? '8px' : '6px', borderRadius: '25px', fontWeight: 'bold', fontSize: '12.5px' }}>Physics</div>
-                      <div style={{ background: 'linear-gradient(90deg, #b45309, #eab308)', color: 'white', textAlign: 'center', padding: isDownload ? '8px' : '6px', borderRadius: '25px', fontWeight: 'bold', fontSize: '12.5px' }}>Chemistry</div>
+                      <div style={{ background: 'linear-gradient(90deg, #1e3a8a, #3b82f6)', color: 'white', textAlign: 'center', padding: isDownload ? '8px' : '9px', borderRadius: '25px', fontWeight: 'bold', fontSize: isDownload ? '12.5px' : '14px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Mathematics</div>
+                      <div style={{ background: 'linear-gradient(90deg, #14532d, #22c55e)', color: 'white', textAlign: 'center', padding: isDownload ? '8px' : '9px', borderRadius: '25px', fontWeight: 'bold', fontSize: isDownload ? '12.5px' : '14px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Physics</div>
+                      <div style={{ background: 'linear-gradient(90deg, #b45309, #eab308)', color: 'white', textAlign: 'center', padding: isDownload ? '8px' : '9px', borderRadius: '25px', fontWeight: 'bold', fontSize: isDownload ? '12.5px' : '14px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Chemistry</div>
 
-                      <div style={{ backgroundColor: '#e0e7ff', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', color: '#4338ca', padding: isDownload ? '10px' : '6px', fontSize: '12.5px' }}>Section A</div>
+                      <div style={{ backgroundColor: '#e0e7ff', borderRadius: isDownload ? '10px' : '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', color: '#4338ca', padding: isDownload ? '10px' : '10px', fontSize: isDownload ? '12.5px' : '15px' }}>Section A</div>
                       {[
                         { subj: 'Mathematics', sec: 'A' },
                         { subj: 'Physics', sec: 'A' },
                         { subj: 'Chemistry', sec: 'A' }
                       ].map((item, idx) => (
-                        <div key={`A-${idx}`} style={{ backgroundColor: '#eef2ff', borderRadius: '10px', padding: isDownload ? '10px' : '6px 10px', border: '1px solid #a5b4fc' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2px', fontSize: '12.5px' }}><span style={{color: '#4f46e5'}}>Positive (+)</span> <span style={{ fontWeight: 'bold', color: '#16a34a' }}>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Positive`] ?? 0}</span></div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2px', fontSize: '12.5px' }}><span style={{color: '#4f46e5'}}>Negative (-)</span> <span style={{ fontWeight: 'bold', color: '#ef4444' }}>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Negative`] ?? 0}</span></div>
-                          <div style={{ borderTop: '1px solid #a5b4fc', margin: '4px 0' }}></div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', color: '#312e81', fontWeight: 'bold', fontSize: '13.5px' }}><span>Total</span> <span>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Total`] ?? 0}</span></div>
+                        <div key={`A-${idx}`} style={{ backgroundColor: '#eef2ff', borderRadius: isDownload ? '10px' : '12px', padding: isDownload ? '10px' : '12px 16px', border: '1px solid #a5b4fc', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: isDownload ? '0px' : '5px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: isDownload ? '2px' : '0px', fontSize: isDownload ? '12.5px' : '14.5px' }}><span style={{color: '#4f46e5'}}>Positive (+)</span> <span style={{ fontWeight: 'bold', color: '#16a34a' }}>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Positive`] ?? 0}</span></div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: isDownload ? '2px' : '0px', fontSize: isDownload ? '12.5px' : '14.5px' }}><span style={{color: '#4f46e5'}}>Negative (-)</span> <span style={{ fontWeight: 'bold', color: '#ef4444' }}>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Negative`] ?? 0}</span></div>
+                          <div style={{ borderTop: '1px solid #a5b4fc', margin: isDownload ? '4px 0' : '3px 0' }}></div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', color: '#312e81', fontWeight: '800', fontSize: isDownload ? '13.5px' : '15.5px' }}><span>Total</span> <span>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Total`] ?? 0}</span></div>
                         </div>
                       ))}
 
-                      <div style={{ backgroundColor: '#bae6fd', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', color: '#0369a1', padding: isDownload ? '10px' : '6px', fontSize: '12.5px' }}>Section B</div>
+                      <div style={{ backgroundColor: '#bae6fd', borderRadius: isDownload ? '10px' : '12px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', color: '#0369a1', padding: isDownload ? '10px' : '10px', fontSize: isDownload ? '12.5px' : '15px' }}>Section B</div>
                       {[
                         { subj: 'Mathematics', sec: 'B' },
                         { subj: 'Physics', sec: 'B' },
                         { subj: 'Chemistry', sec: 'B' }
                       ].map((item, idx) => (
-                        <div key={`B-${idx}`} style={{ backgroundColor: '#e0f2fe', borderRadius: '10px', padding: isDownload ? '10px' : '6px 10px', border: '1px solid #7dd3fc' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2px', fontSize: '12.5px' }}><span style={{color: '#0369a1'}}>Positive (+)</span> <span style={{ fontWeight: 'bold', color: '#16a34a' }}>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Positive`] ?? 0}</span></div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2px', fontSize: '12.5px' }}><span style={{color: '#0369a1'}}>Negative (-)</span> <span style={{ fontWeight: 'bold', color: '#ef4444' }}>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Negative`] ?? 0}</span></div>
-                          <div style={{ borderTop: '1px solid #7dd3fc', margin: '4px 0' }}></div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', color: '#0c4a6e', fontWeight: 'bold', fontSize: '13.5px' }}><span>Total</span> <span>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Total`] ?? 0}</span></div>
+                        <div key={`B-${idx}`} style={{ backgroundColor: '#e0f2fe', borderRadius: isDownload ? '10px' : '12px', padding: isDownload ? '10px' : '12px 16px', border: '1px solid #7dd3fc', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: isDownload ? '0px' : '5px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: isDownload ? '2px' : '0px', fontSize: isDownload ? '12.5px' : '14.5px' }}><span style={{color: '#0369a1'}}>Positive (+)</span> <span style={{ fontWeight: 'bold', color: '#16a34a' }}>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Positive`] ?? 0}</span></div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: isDownload ? '2px' : '0px', fontSize: isDownload ? '12.5px' : '14.5px' }}><span style={{color: '#0369a1'}}>Negative (-)</span> <span style={{ fontWeight: 'bold', color: '#ef4444' }}>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Negative`] ?? 0}</span></div>
+                          <div style={{ borderTop: '1px solid #7dd3fc', margin: isDownload ? '4px 0' : '3px 0' }}></div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', color: '#0c4a6e', fontWeight: '800', fontSize: isDownload ? '13.5px' : '15.5px' }}><span>Total</span> <span>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Total`] ?? 0}</span></div>
                         </div>
                       ))}
                     </div>
@@ -3422,43 +3455,43 @@ function App() {
                 </div>
 
                 {/* Marks and Grand Total */}
-                <div style={{ display: 'flex', flexWrap: isDownload ? 'nowrap' : 'wrap', gap: isDownload ? '15px' : '11px' }}>
-                  <div style={{ backgroundColor: isLight ? '#ffffff' : '#f8fafc', border: isLight ? '1px solid #cbd5e1' : 'none', borderRadius: '12px', padding: isDownload ? '12px 15px' : '9px 12px', flex: isDownload ? '1.2' : '1.2 1 280px', display: 'flex', flexDirection: 'column' }}>
-                    <h3 style={{ margin: '0 0 6px 0', fontSize: isDownload ? '15px' : '13px', color: '#0f172a', textTransform: 'uppercase' }}>Subject Wise Marks</h3>
-                    <div style={{ display: 'flex', gap: '10px', flex: 1 }}>
+                <div style={{ display: 'flex', flexWrap: isDownload ? 'nowrap' : 'wrap', gap: isDownload ? '15px' : '14px', flex: isDownload ? undefined : 0.95, minHeight: 0 }}>
+                  <div style={{ backgroundColor: isLight ? '#ffffff' : '#f8fafc', border: isLight ? '1px solid #cbd5e1' : 'none', borderRadius: isDownload ? '12px' : '14px', padding: isDownload ? '12px 15px' : '14px 18px', flex: isDownload ? '1.2' : '1.25 1 300px', display: 'flex', flexDirection: 'column' }}>
+                    <h3 style={{ margin: isDownload ? '0 0 6px 0' : '0 0 10px 0', fontSize: isDownload ? '15px' : '15px', color: '#0f172a', textTransform: 'uppercase' }}>Subject Wise Marks</h3>
+                    <div style={{ display: 'flex', gap: '12px', flex: 1 }}>
                       <div
                         onClick={!isDownload ? () => { setQViewerSubject('Mathematics'); setQViewerStatus('All'); setReportTab('questions'); } : undefined}
-                        style={{ flex: 1, backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '10px', padding: isDownload ? '10px' : '7px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', cursor: !isDownload ? 'pointer' : 'default' }}
+                        style={{ flex: 1, backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: isDownload ? '10px' : '12px', padding: isDownload ? '10px' : '12px 10px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', cursor: !isDownload ? 'pointer' : 'default' }}
                       >
-                        <div style={{ color: '#1e3a8a', fontSize: '12px', marginBottom: '2px', fontWeight: '600' }}>Maths</div>
-                        <div style={{ fontSize: isDownload ? '24px' : '22px', fontWeight: '800', color: '#1d4ed8', lineHeight: 1 }}>{scoreData.subjects?.Mathematics?.totalMarks ?? 0}</div>
-                        {!isDownload && <div style={{ fontSize: '10px', fontWeight: '700', color: '#2563eb', marginTop: '3px' }}>View 25 Qs ↗</div>}
+                        <div style={{ color: '#1e3a8a', fontSize: isDownload ? '12px' : '14px', marginBottom: '2px', fontWeight: '700' }}>Maths</div>
+                        <div style={{ fontSize: isDownload ? '24px' : '30px', fontWeight: '900', color: '#1d4ed8', lineHeight: 1.05 }}>{scoreData.subjects?.Mathematics?.totalMarks ?? 0}</div>
+                        {!isDownload && <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#2563eb', marginTop: '4px' }}>View 25 Qs ↗</div>}
                       </div>
                       <div
                         onClick={!isDownload ? () => { setQViewerSubject('Physics'); setQViewerStatus('All'); setReportTab('questions'); } : undefined}
-                        style={{ flex: 1, backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: isDownload ? '10px' : '7px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', cursor: !isDownload ? 'pointer' : 'default' }}
+                        style={{ flex: 1, backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: isDownload ? '10px' : '12px', padding: isDownload ? '10px' : '12px 10px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', cursor: !isDownload ? 'pointer' : 'default' }}
                       >
-                        <div style={{ color: '#14532d', fontSize: '12px', marginBottom: '2px', fontWeight: '600' }}>Physics</div>
-                        <div style={{ fontSize: isDownload ? '24px' : '22px', fontWeight: '800', color: '#15803d', lineHeight: 1 }}>{scoreData.subjects?.Physics?.totalMarks ?? 0}</div>
-                        {!isDownload && <div style={{ fontSize: '10px', fontWeight: '700', color: '#15803d', marginTop: '3px' }}>View 25 Qs ↗</div>}
+                        <div style={{ color: '#14532d', fontSize: isDownload ? '12px' : '14px', marginBottom: '2px', fontWeight: '700' }}>Physics</div>
+                        <div style={{ fontSize: isDownload ? '24px' : '30px', fontWeight: '900', color: '#15803d', lineHeight: 1.05 }}>{scoreData.subjects?.Physics?.totalMarks ?? 0}</div>
+                        {!isDownload && <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#15803d', marginTop: '4px' }}>View 25 Qs ↗</div>}
                       </div>
                       <div
                         onClick={!isDownload ? () => { setQViewerSubject('Chemistry'); setQViewerStatus('All'); setReportTab('questions'); } : undefined}
-                        style={{ flex: 1, backgroundColor: '#fffbeb', border: '1px solid #fde68a', borderRadius: '10px', padding: isDownload ? '10px' : '7px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', cursor: !isDownload ? 'pointer' : 'default' }}
+                        style={{ flex: 1, backgroundColor: '#fffbeb', border: '1px solid #fde68a', borderRadius: isDownload ? '10px' : '12px', padding: isDownload ? '10px' : '12px 10px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', cursor: !isDownload ? 'pointer' : 'default' }}
                       >
-                        <div style={{ color: '#78350f', fontSize: '12px', marginBottom: '2px', fontWeight: '600' }}>Chemistry</div>
-                        <div style={{ fontSize: isDownload ? '24px' : '22px', fontWeight: '800', color: '#b45309', lineHeight: 1 }}>{scoreData.subjects?.Chemistry?.totalMarks ?? 0}</div>
-                        {!isDownload && <div style={{ fontSize: '10px', fontWeight: '700', color: '#b45309', marginTop: '3px' }}>View 25 Qs ↗</div>}
+                        <div style={{ color: '#78350f', fontSize: isDownload ? '12px' : '14px', marginBottom: '2px', fontWeight: '700' }}>Chemistry</div>
+                        <div style={{ fontSize: isDownload ? '24px' : '30px', fontWeight: '900', color: '#b45309', lineHeight: 1.05 }}>{scoreData.subjects?.Chemistry?.totalMarks ?? 0}</div>
+                        {!isDownload && <div style={{ fontSize: '11.5px', fontWeight: '700', color: '#b45309', marginTop: '4px' }}>View 25 Qs ↗</div>}
                       </div>
                     </div>
                   </div>
 
-                  <div style={{ backgroundColor: isLight ? '#ffffff' : '#f8fafc', border: isLight ? '1px solid #cbd5e1' : 'none', borderRadius: '12px', padding: isDownload ? '12px' : '8px 10px', flex: isDownload ? '0.8' : '0.8 1 200px', display: 'flex', flexDirection: 'column' }}>
-                    <div style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)', borderRadius: '10px', padding: isDownload ? '12px' : '8px', display: 'flex', justifyContent: 'center', alignItems: 'center', color: 'white', border: 'none', boxShadow: '0 8px 20px rgba(37, 99, 235, 0.25)', flex: 1 }}>
+                  <div style={{ backgroundColor: isLight ? '#ffffff' : '#f8fafc', border: isLight ? '1px solid #cbd5e1' : 'none', borderRadius: isDownload ? '12px' : '14px', padding: isDownload ? '12px' : '12px', flex: isDownload ? '0.8' : '0.8 1 220px', display: 'flex', flexDirection: 'column' }}>
+                    <div style={{ background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)', borderRadius: isDownload ? '10px' : '12px', padding: isDownload ? '12px' : '12px', display: 'flex', justifyContent: 'center', alignItems: 'center', color: 'white', border: 'none', boxShadow: '0 8px 20px rgba(37, 99, 235, 0.25)', flex: 1 }}>
                       <div style={{ textAlign: 'center' }}>
-                        <div style={{ fontSize: '12px', color: '#bfdbfe', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '3px', fontWeight: '800' }}>🏆 Grand Total Score</div>
-                        <div style={{ fontSize: isDownload ? '36px' : '30px', fontWeight: '900', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', lineHeight: '1.1' }}>
-                          {scoreData.totalMarks ?? 0} <span style={{ fontSize: '17px', fontWeight: '600', color: '#93c5fd', lineHeight: '1.2' }}>/ 300</span>
+                        <div style={{ fontSize: isDownload ? '12px' : '14px', color: '#bfdbfe', textTransform: 'uppercase', letterSpacing: '1.2px', marginBottom: '5px', fontWeight: '800' }}>🏆 Grand Total Score</div>
+                        <div style={{ fontSize: isDownload ? '36px' : '42px', fontWeight: '900', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', lineHeight: '1.1' }}>
+                          {scoreData.totalMarks ?? 0} <span style={{ fontSize: isDownload ? '17px' : '21px', fontWeight: '600', color: '#93c5fd', lineHeight: '1.2' }}>/ 300</span>
                         </div>
                       </div>
                     </div>
@@ -3469,32 +3502,33 @@ function App() {
                   <div
                     onClick={() => { setQViewerSubject('All'); setQViewerStatus('All'); setReportTab('questions'); }}
                     style={{
-                      marginTop: '9px',
+                      marginTop: '0px',
                       background: isLight
                         ? 'linear-gradient(90deg, #eff6ff 0%, #dbeafe 100%)'
                         : 'linear-gradient(90deg, rgba(15, 23, 42, 0.96) 0%, rgba(30, 58, 138, 0.52) 100%)',
                       border: isLight ? '1px solid #93c5fd' : '1px solid #2563eb',
-                      borderRadius: '11px',
-                      padding: '8px 14px',
+                      borderRadius: '12px',
+                      padding: '12px 18px',
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       gap: '12px',
-                      cursor: 'pointer'
+                      cursor: 'pointer',
+                      flexShrink: 0
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
-                      <span style={{ fontSize: '18px' }}>📖</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>
+                      <span style={{ fontSize: '21px' }}>📖</span>
                       <div>
-                        <div style={{ fontSize: '13px', fontWeight: '800', color: isLight ? '#0f172a' : '#ffffff' }}>
+                        <div style={{ fontSize: '14px', fontWeight: '800', color: isLight ? '#0f172a' : '#ffffff' }}>
                           Inspect Questions, Official Answer Key & Your Selected Options
                         </div>
-                        <div style={{ fontSize: '11px', color: isLight ? '#1e40af' : '#93c5fd', fontWeight: '500', marginTop: '1px' }}>
+                        <div style={{ fontSize: '12px', color: isLight ? '#1e40af' : '#93c5fd', fontWeight: '500', marginTop: '2px' }}>
                           Click any subject above or view all {totalQsCount} questions with images & official key.
                         </div>
                       </div>
                     </div>
-                    <span style={{ background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)', color: '#ffffff', fontSize: '12px', fontWeight: '800', padding: '7px 13px', borderRadius: '8px', whiteSpace: 'nowrap', boxShadow: '0 4px 10px rgba(37, 99, 235, 0.3)' }}>
+                    <span style={{ background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)', color: '#ffffff', fontSize: '13px', fontWeight: '800', padding: '9px 18px', borderRadius: '9px', whiteSpace: 'nowrap', boxShadow: '0 4px 12px rgba(37, 99, 235, 0.35)' }}>
                       View All {totalQsCount} Questions →
                     </span>
                   </div>
