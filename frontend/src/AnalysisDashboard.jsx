@@ -63,23 +63,27 @@ const AccuracyDonut = ({ uid, totalStudents, animC, animW, animU, displayC, disp
   const cy = 58;
 
   const hasData = totalStudents > 0;
-  const minorTotal = animW + animU;
+  const showCorrect = hasData && displayC >= 1;
+  const showWrong = hasData && displayW >= 1;
+  const showUnatt = hasData && displayU >= 1;
+
+  const activeSlices = [
+    { key: 'Wrong', pct: showWrong ? animW : 0, fill: `url(#redBand_${uid})` },
+    { key: 'Unattempted', pct: showUnatt ? animU : 0, fill: `url(#slateBand_${uid})` },
+    { key: 'Correct', pct: showCorrect ? animC : 0, fill: `url(#greenBand_${uid})` },
+  ].filter((s) => s.pct > 0.3);
+
+  const minorTotal =
+    (showWrong ? animW : 0) + (showUnatt ? animU : 0);
   const minorSpan = (minorTotal / 100) * 360;
   const minorStart = -minorSpan / 2 - 4;
 
-  const slices = [
-    { key: 'Wrong', pct: animW, fill: `url(#redBand_${uid})` },
-    { key: 'Unattempted', pct: animU, fill: `url(#slateBand_${uid})` },
-    { key: 'Correct', pct: animC, fill: `url(#greenBand_${uid})` },
-  ];
-
-  const activeSlices = slices.filter((s) => s.pct > 0.3);
   const anchors = {};
   let curDeg = minorStart;
   const gapDeg = activeSlices.length > 1 ? 3.2 : 0;
 
   const wedgeElements = [];
-  if (!hasData) {
+  if (!hasData || activeSlices.length === 0) {
     wedgeElements.push(
       <circle
         key="idle-ring"
@@ -92,8 +96,7 @@ const AccuracyDonut = ({ uid, totalStudents, animC, animW, animU, displayC, disp
       />
     );
   } else {
-    slices.forEach((slice) => {
-      if (slice.pct <= 0.3) return;
+    activeSlices.forEach((slice) => {
       const sweep = (slice.pct / 100) * 360;
       if (sweep >= 359.2) {
         wedgeElements.push(
@@ -107,7 +110,12 @@ const AccuracyDonut = ({ uid, totalStudents, animC, animW, animU, displayC, disp
             strokeWidth={rOut - rIn}
           />
         );
-        anchors[slice.key] = slice.key === 'Correct' ? 145 : -8;
+        anchors[slice.key] = {
+          a1: 0,
+          a2: 360,
+          mid: slice.key === 'Correct' ? 145 : -8,
+          isFull: true,
+        };
       } else {
         let a1 = curDeg + gapDeg / 2;
         let a2 = curDeg + sweep - gapDeg / 2;
@@ -125,26 +133,39 @@ const AccuracyDonut = ({ uid, totalStudents, animC, animW, animU, displayC, disp
             strokeLinejoin="round"
           />
         );
-        anchors[slice.key] = (a1 + a2) / 2;
+        anchors[slice.key] = { a1, a2, mid: (a1 + a2) / 2, isFull: false };
       }
       curDeg += sweep;
     });
   }
 
   const toRad = (deg) => (deg * Math.PI) / 180;
-  const cRad = toRad(145);
+
+  // Place green dot strictly inside Correct wedge (preferring ~145 deg on bottom-left)
+  let cDeg = 145;
+  if (anchors.Correct && !anchors.Correct.isFull) {
+    const { a1, a2, mid } = anchors.Correct;
+    if (145 >= a1 + 4 && 145 <= a2 - 4) {
+      cDeg = 145;
+    } else if (a2 - a1 > 10) {
+      cDeg = Math.min(Math.max(145, a1 + 5), a2 - 5);
+    } else {
+      cDeg = mid;
+    }
+  }
+  const cRad = toRad(cDeg);
   const cxDot = cx + rMid * Math.cos(cRad);
   const cyDot = cy + rMid * Math.sin(cRad);
 
-  const wDeg = anchors.Wrong ?? -8;
+  const wDeg = anchors.Wrong ? anchors.Wrong.mid : -8;
   const wRad = toRad(wDeg);
   const wxDot = cx + rMid * Math.cos(wRad);
   const wyDot = cy + rMid * Math.sin(wRad);
 
-  const uDeg = anchors.Unattempted ?? (displayU === 0 ? wDeg + 14 : 10);
+  const uDeg = anchors.Unattempted ? anchors.Unattempted.mid : 10;
   const uRad = toRad(uDeg);
   const uxDot = cx + rMid * Math.cos(uRad);
-  const uyLine = displayU > 0 && hasData ? cy + rMid * Math.sin(uRad) : wyDot + 13;
+  const uyDot = cy + rMid * Math.sin(uRad);
 
   return (
     <svg width="295" height="118" viewBox="0 0 295 118" style={{ overflow: 'visible', maxWidth: '100%' }}>
@@ -178,20 +199,32 @@ const AccuracyDonut = ({ uid, totalStudents, animC, animW, animU, displayC, disp
 
       <g transform={`translate(${cx}, ${cy})`}>{centerSymbol}</g>
 
-      <circle cx={cxDot} cy={cyDot} r="2.7" fill="#047857" />
-      <polyline points={`${cxDot.toFixed(1)},${cyDot.toFixed(1)} 71,95 50,95`} fill="none" stroke="#059669" strokeWidth="1.4" />
-      <text x="45" y="92" textAnchor="end" fontSize="13.5" fontWeight="800" fill="#059669">{displayC}%</text>
-      <text x="45" y="105" textAnchor="end" fontSize="10.5" fontWeight="600" fill="#475569">Correct</text>
+      {showCorrect && (
+        <>
+          <circle cx={cxDot} cy={cyDot} r="2.7" fill="#047857" />
+          <polyline points={`${cxDot.toFixed(1)},${cyDot.toFixed(1)} 71,95 50,95`} fill="none" stroke="#059669" strokeWidth="1.4" />
+          <text x="45" y="92" textAnchor="end" fontSize="13.5" fontWeight="800" fill="#059669">{displayC}%</text>
+          <text x="45" y="105" textAnchor="end" fontSize="10.5" fontWeight="600" fill="#475569">Correct</text>
+        </>
+      )}
 
-      <circle cx={wxDot} cy={wyDot} r="2.6" fill="#dc2626" />
-      <polyline points={`${wxDot.toFixed(1)},${wyDot.toFixed(1)} 191,18 207,18`} fill="none" stroke="#dc2626" strokeWidth="1.4" />
-      <text x="212" y="21" textAnchor="start" fontSize="13.5" fontWeight="800" fill="#dc2626">{displayW}%</text>
-      <text x="212" y="34" textAnchor="start" fontSize="10.5" fontWeight="600" fill="#475569">Wrong</text>
+      {showWrong && (
+        <>
+          <circle cx={wxDot} cy={wyDot} r="2.6" fill="#dc2626" />
+          <polyline points={`${wxDot.toFixed(1)},${wyDot.toFixed(1)} 191,18 207,18`} fill="none" stroke="#dc2626" strokeWidth="1.4" />
+          <text x="212" y="21" textAnchor="start" fontSize="13.5" fontWeight="800" fill="#dc2626">{displayW}%</text>
+          <text x="212" y="34" textAnchor="start" fontSize="10.5" fontWeight="600" fill="#475569">Wrong</text>
+        </>
+      )}
 
-      <circle cx={uxDot} cy={uyLine} r="2.6" fill="#64748b" />
-      <line x1={uxDot} y1={uyLine} x2="207" y2={uyLine} stroke="#94a3b8" strokeWidth="1.3" />
-      <text x="212" y={uyLine + 3} textAnchor="start" fontSize="13.5" fontWeight="800" fill="#334155">{displayU}%</text>
-      <text x="212" y={uyLine + 16} textAnchor="start" fontSize="10.5" fontWeight="600" fill="#475569">Unattempted</text>
+      {showUnatt && (
+        <>
+          <circle cx={uxDot} cy={uyDot} r="2.6" fill="#64748b" />
+          <line x1={uxDot} y1={uyDot} x2="207" y2={uyDot} stroke="#94a3b8" strokeWidth="1.3" />
+          <text x="212" y={uyDot + 3} textAnchor="start" fontSize="13.5" fontWeight="800" fill="#334155">{displayU}%</text>
+          <text x="212" y={uyDot + 16} textAnchor="start" fontSize="10.5" fontWeight="600" fill="#475569">Unattempted</text>
+        </>
+      )}
     </svg>
   );
 };
@@ -213,17 +246,21 @@ const SubjectAnalysisCard = ({
   qCorrect,
   qWrong,
   qUnatt,
+  animQCorrect,
+  animQWrong,
+  animQUnatt,
 }) => {
   const displayC = totalStudents > 0 ? Math.round(animC) : 0;
   const displayW = totalStudents > 0 ? Math.round(animW) : 0;
   const displayU = totalStudents > 0 ? Math.max(0, 100 - displayC - displayW) : 0;
   const badge = getDifficultyBadge(totalStudents, rawCorrectPct);
 
-  const calcStemHeight = (val) => (val > 0 ? Math.max(7, Math.round((val / 25) * 50)) : 0);
+  // Continuous unrounded height so lollipop stems glide smoothly at 60fps without stepping
+  const calcStemHeight = (animVal) => (animVal > 0 ? Math.min(52, (animVal / 25) * 52) : 0);
   const lolItems = [
-    { label: 'Correct', val: qCorrect, color: '#10b981', textColor: '#059669', ringBg: 'rgba(16,185,129,0.18)', grad: 'linear-gradient(180deg, #10b981 0%, rgba(16,185,129,0.08) 100%)' },
-    { label: 'Wrong', val: qWrong, color: '#ef4444', textColor: '#dc2626', ringBg: 'rgba(239,68,68,0.18)', grad: 'linear-gradient(180deg, #ef4444 0%, rgba(239,68,68,0.08) 100%)' },
-    { label: 'Unattempted', val: qUnatt, color: '#94a3b8', textColor: '#64748b', ringBg: 'rgba(148,163,184,0.2)', grad: 'linear-gradient(180deg, #94a3b8 0%, rgba(148,163,184,0.08) 100%)' },
+    { label: 'Correct', val: qCorrect, animVal: animQCorrect, color: '#10b981', textColor: '#059669', ringBg: 'rgba(16,185,129,0.18)', grad: 'linear-gradient(180deg, #10b981 0%, rgba(16,185,129,0.08) 100%)' },
+    { label: 'Wrong', val: qWrong, animVal: animQWrong, color: '#ef4444', textColor: '#dc2626', ringBg: 'rgba(239,68,68,0.18)', grad: 'linear-gradient(180deg, #ef4444 0%, rgba(239,68,68,0.08) 100%)' },
+    { label: 'Unattempted', val: qUnatt, animVal: animQUnatt, color: '#94a3b8', textColor: '#64748b', ringBg: 'rgba(148,163,184,0.2)', grad: 'linear-gradient(180deg, #94a3b8 0%, rgba(148,163,184,0.08) 100%)' },
   ];
 
   return (
@@ -292,7 +329,7 @@ const SubjectAnalysisCard = ({
                 <div className="lol-val" style={{ color: item.textColor }}>{item.val}</div>
                 <div className="lol-stem-wrap">
                   <div className="lol-dot" style={{ background: item.color, boxShadow: `0 0 0 3px ${item.ringBg}` }} />
-                  <div className="lol-stem" style={{ height: `${calcStemHeight(item.val)}px`, background: item.grad }} />
+                  <div className="lol-stem" style={{ height: `${calcStemHeight(item.animVal).toFixed(2)}px`, background: item.grad }} />
                 </div>
                 <div className="lol-lbl">{item.label}</div>
               </div>
@@ -435,6 +472,9 @@ const AnalysisDashboard = () => {
       qCorrect: Math.round(stats.m.c * animProgress),
       qWrong: Math.round(stats.m.w * animProgress),
       qUnatt: Math.round(stats.m.u * animProgress),
+      animQCorrect: stats.m.c * animProgress,
+      animQWrong: stats.m.w * animProgress,
+      animQUnatt: stats.m.u * animProgress,
     },
     {
       uid: 'phy',
@@ -470,6 +510,9 @@ const AnalysisDashboard = () => {
       qCorrect: Math.round(stats.p.c * animProgress),
       qWrong: Math.round(stats.p.w * animProgress),
       qUnatt: Math.round(stats.p.u * animProgress),
+      animQCorrect: stats.p.c * animProgress,
+      animQWrong: stats.p.w * animProgress,
+      animQUnatt: stats.p.u * animProgress,
     },
     {
       uid: 'chem',
@@ -503,6 +546,9 @@ const AnalysisDashboard = () => {
       qCorrect: Math.round(stats.ch.c * animProgress),
       qWrong: Math.round(stats.ch.w * animProgress),
       qUnatt: Math.round(stats.ch.u * animProgress),
+      animQCorrect: stats.ch.c * animProgress,
+      animQWrong: stats.ch.w * animProgress,
+      animQUnatt: stats.ch.u * animProgress,
     },
   ];
 
