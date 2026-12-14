@@ -1802,6 +1802,9 @@ function App() {
         // Cache locally for 0s instant output on repeated checks
         localEvalCache.current.set(cleanInputUrl, data);
 
+        // Show scorecard immediately without waiting for Supabase analytics upsert
+        openFullPageReport(data);
+
         const getCounts = (sub) => {
           const pos = (sub?.secAPositive || 0) + (sub?.secBPositive || 0);
           const neg = Math.abs(sub?.secANegative || 0) + Math.abs(sub?.secBNegative || 0);
@@ -1815,30 +1818,26 @@ function App() {
         const p = getCounts(data.subjects?.Physics);
         const ch = getCounts(data.subjects?.Chemistry);
 
-        try {
-          const { error: sbError } = await supabase
-            .from('jee_results')
-            .upsert({
-              url: cleanInputUrl,
-              candidate_name: data.studentInfo?.name || 'Unknown',
-              app_no: data.studentInfo?.appNo || 'Unknown',
-              exam_date: data.studentInfo?.examDate || 'Unknown',
-              shift: data.studentInfo?.examShift || 'Unknown',
-              math_marks: data.subjects?.Mathematics?.totalMarks || 0,
-              phy_marks: data.subjects?.Physics?.totalMarks || 0,
-              chem_marks: data.subjects?.Chemistry?.totalMarks || 0,
-              total_marks: data.totalMarks || 0,
-              math_c: m.c, math_w: m.w, math_u: m.u,
-              phy_c: p.c, phy_w: p.w, phy_u: p.u,
-              chem_c: ch.c, chem_w: ch.w, chem_u: ch.u
-            }, { onConflict: 'url' });
-            
-          if (sbError) console.error("Supabase Save Error:", sbError);
-        } catch (e) {
-          console.error("Supabase Try-Catch Error:", e);
-        }
-
-        openFullPageReport(data);
+        supabase
+          .from('jee_results')
+          .upsert({
+            url: cleanInputUrl,
+            candidate_name: data.studentInfo?.name || 'Unknown',
+            app_no: data.studentInfo?.appNo || 'Unknown',
+            exam_date: data.studentInfo?.examDate || 'Unknown',
+            shift: data.studentInfo?.examShift || 'Unknown',
+            math_marks: data.subjects?.Mathematics?.totalMarks || 0,
+            phy_marks: data.subjects?.Physics?.totalMarks || 0,
+            chem_marks: data.subjects?.Chemistry?.totalMarks || 0,
+            total_marks: data.totalMarks || 0,
+            math_c: m.c, math_w: m.w, math_u: m.u,
+            phy_c: p.c, phy_w: p.w, phy_u: p.u,
+            chem_c: ch.c, chem_w: ch.w, chem_u: ch.u
+          }, { onConflict: 'url' })
+          .then(({ error: sbError }) => {
+            if (sbError) console.error("Supabase Save Error:", sbError);
+          })
+          .catch((err) => console.error("Supabase Try-Catch Error:", err));
       } else {
         setShowServerBusyModal(true);
       }
