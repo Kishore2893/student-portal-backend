@@ -37,17 +37,17 @@ function getStatusPillStyle(status, isLight = false) {
   const norm = (status || 'Unattempted').toLowerCase();
   if (norm === 'correct') {
     return isLight
-      ? { label: '✓ Correct', bg: '#dcfce7', border: '#16a34a', color: '#15803d', markColor: '#15803d' }
-      : { label: '✓ Correct', bg: 'rgba(22, 163, 74, 0.18)', border: '#22c55e', color: '#4ade80', markColor: '#4ade80' };
+      ? { label: '✓ Correct', bg: '#dcfce7', border: '#86efac', color: '#15803d', markColor: '#15803d' }
+      : { label: '✓ Correct', bg: 'rgba(22, 163, 74, 0.18)', border: 'rgba(74, 222, 128, 0.45)', color: '#4ade80', markColor: '#4ade80' };
   }
   if (norm === 'wrong') {
     return isLight
-      ? { label: '✗ Wrong', bg: '#fee2e2', border: '#dc2626', color: '#b91c1c', markColor: '#dc2626' }
-      : { label: '✗ Wrong', bg: 'rgba(220, 38, 38, 0.18)', border: '#ef4444', color: '#f87171', markColor: '#f87171' };
+      ? { label: '✗ Wrong', bg: '#fee2e2', border: '#fca5a5', color: '#dc2626', markColor: '#dc2626' }
+      : { label: '✗ Wrong', bg: 'rgba(220, 38, 38, 0.18)', border: 'rgba(248, 113, 113, 0.45)', color: '#f87171', markColor: '#f87171' };
   }
   return isLight
-    ? { label: '○ Unattempted', bg: '#f1f5f9', border: '#94a3b8', color: '#475569', markColor: '#64748b' }
-    : { label: '○ Unattempted', bg: 'rgba(148, 163, 184, 0.16)', border: '#64748b', color: '#cbd5e1', markColor: '#94a3b8' };
+    ? { label: '○ Unattempted', bg: '#fef3c7', border: '#fde047', color: '#b45309', markColor: '#64748b' }
+    : { label: '○ Unattempted', bg: 'rgba(234, 179, 8, 0.16)', border: 'rgba(250, 204, 21, 0.4)', color: '#fde047', markColor: '#94a3b8' };
 }
 
 function resolveOptionSummaries(q) {
@@ -175,6 +175,7 @@ const QuestionPaperTab = ({
   viewerTheme = 'dark'
 }) => {
   const isLight = viewerTheme === 'light';
+  const [hoveredIdx, setHoveredIdx] = useState(null);
   const allSubjectQuestions = getFilteredSubjectQuestions(scoreData, qViewerSubject, 'All');
   const filteredQuestions = getFilteredSubjectQuestions(scoreData, qViewerSubject, qViewerStatus);
   const totalPaperQs =
@@ -189,83 +190,96 @@ const QuestionPaperTab = ({
     Unattempted: allSubjectQuestions.filter(q => (q.status || 'Unattempted') === 'Unattempted').length
   };
 
-  const renderAnsPreview = (q, isCorrectCol) => {
+  const getSubjectPillPalette = (subName) => {
+    if (isLight) {
+      if (subName === 'Physics') return { bg: '#dcfce7', color: '#15803d', border: '1px solid #bbf7d0' };
+      if (subName === 'Chemistry') return { bg: '#fef3c7', color: '#b45309', border: '1px solid #fde68a' };
+      return { bg: '#dbeafe', color: '#1d4ed8', border: '1px solid #bfdbfe' };
+    }
+    if (subName === 'Physics') return { bg: 'rgba(34, 197, 94, 0.2)', color: '#86efac', border: '1px solid rgba(34, 197, 94, 0.45)' };
+    if (subName === 'Chemistry') return { bg: 'rgba(245, 158, 11, 0.2)', color: '#fcd34d', border: '1px solid rgba(245, 158, 11, 0.45)' };
+    return { bg: 'rgba(59, 130, 246, 0.22)', color: '#93c5fd', border: '1px solid rgba(59, 130, 246, 0.45)' };
+  };
+
+  const renderAnsText = (q, isCorrectCol) => {
     const isSecB = q.section === 'B' || q.qNumber > 20;
     const { correctKeys, studentOptId, correctOptions, studentOption } = resolveOptionSummaries(q);
+    const isCorrectStatus = (q.status || '').toLowerCase() === 'correct';
+    const isWrongStatus = (q.status || '').toLowerCase() === 'wrong';
+    const greenColor = isLight ? '#15803d' : '#4ade80';
+    const redColor = isLight ? '#dc2626' : '#f87171';
+    const mutedColor = isLight ? '#64748b' : '#94a3b8';
 
     if (isSecB) {
       if (isCorrectCol) {
         return (
-          <span style={{ color: isLight ? '#0369a1' : '#60a5fa', fontWeight: '700', fontSize: isMobile ? '11px' : '12px' }}>
-            {q.isDrop ? 'Dropped (+4)' : (correctKeys.length > 0 ? correctKeys.join(' / ') : '—')}
+          <span style={{ color: greenColor, fontWeight: '700', fontSize: isMobile ? '11.5px' : '12.5px' }}>
+            {q.isDrop ? 'Dropped (+4)' : (correctKeys.length > 0 ? `Key: ${correctKeys.join(' / ')}` : '—')}
           </span>
         );
       }
+      if (!q.chosenAnswer || q.chosenAnswer === '--') {
+        return <span style={{ color: mutedColor, fontWeight: '700' }}>—</span>;
+      }
       return (
-        <span style={{ color: isLight ? '#0f172a' : '#e2e8f0', fontWeight: '600', fontSize: isMobile ? '11px' : '12px' }}>
-          {q.chosenAnswer && q.chosenAnswer !== '--' ? q.chosenAnswer : '—'}
+        <span style={{ color: isCorrectStatus ? greenColor : isWrongStatus ? redColor : (isLight ? '#0f172a' : '#e2e8f0'), fontWeight: '700', fontSize: isMobile ? '11.5px' : '12.5px' }}>
+          Value: {q.chosenAnswer}
         </span>
       );
     }
 
     if (isCorrectCol) {
       if (q.isDrop) {
-        return <span style={{ color: isLight ? '#15803d' : '#4ade80', fontWeight: '700', fontSize: '11.5px' }}>Dropped (+4)</span>;
+        return <span style={{ color: greenColor, fontWeight: '700', fontSize: isMobile ? '11.5px' : '12.5px' }}>Dropped (+4)</span>;
       }
       if (correctOptions.length > 0) {
         const opt = correctOptions[0];
         return (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            {opt.imgSrc && (
-              <div style={{ backgroundColor: '#ffffff', borderRadius: '4px', padding: '2px 4px', border: isLight ? '1px solid #cbd5e1' : '1px solid #334155', maxWidth: '58px', maxHeight: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                <img src={opt.imgSrc} alt={`Option ${opt.label}`} referrerPolicy="no-referrer" style={{ maxHeight: '22px', maxWidth: '50px', objectFit: 'contain' }} />
-              </div>
-            )}
-            <span style={{ color: isLight ? '#0284c7' : '#38bdf8', fontSize: isMobile ? '10.5px' : '11.5px', fontWeight: '700' }}>
-              ({opt.label}) {opt.optionId || ''}
-            </span>
-          </div>
+          <span style={{ color: greenColor, fontWeight: '700', fontSize: isMobile ? '11.5px' : '12.5px' }}>
+            Option {opt.label} ({opt.optionId || '—'})
+          </span>
         );
       }
       return (
-        <span style={{ color: isLight ? '#0284c7' : '#38bdf8', fontSize: '11px', fontWeight: '600' }}>
+        <span style={{ color: greenColor, fontWeight: '700', fontSize: isMobile ? '11.5px' : '12.5px' }}>
           {correctKeys.length > 0 ? correctKeys.join(', ') : '—'}
         </span>
       );
     }
 
     if (!studentOptId) {
-      return <span style={{ color: isLight ? '#94a3b8' : '#64748b', fontWeight: '600' }}>—</span>;
+      return <span style={{ color: mutedColor, fontWeight: '700' }}>—</span>;
     }
 
+    const ansColor = isCorrectStatus ? greenColor : isWrongStatus ? redColor : (isLight ? '#334155' : '#cbd5e1');
     return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-        {studentOption?.imgSrc && (
-          <div style={{ backgroundColor: '#ffffff', borderRadius: '4px', padding: '2px 4px', border: isLight ? '1px solid #cbd5e1' : '1px solid #334155', maxWidth: '58px', maxHeight: '28px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            <img src={studentOption.imgSrc} alt={`Option ${studentOption.label}`} referrerPolicy="no-referrer" style={{ maxHeight: '22px', maxWidth: '50px', objectFit: 'contain' }} />
-          </div>
-        )}
-        <span style={{ color: isLight ? '#334155' : '#cbd5e1', fontSize: isMobile ? '10.5px' : '11.5px', fontWeight: '600' }}>
-          {studentOption ? `(${studentOption.label}) ` : ''}{studentOptId}
-        </span>
-      </div>
+      <span style={{ color: ansColor, fontWeight: '700', fontSize: isMobile ? '11.5px' : '12.5px' }}>
+        {studentOption ? `Option ${studentOption.label} (${studentOptId})` : studentOptId}
+      </span>
     );
   };
 
   return (
-    <div style={{ padding: isMobile ? '10px 8px 14px' : '14px 18px 16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-      {/* Subject & Status Filters */}
+    <div style={{ padding: isMobile ? '10px 8px 18px' : '16px 0 28px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      {/* Subject (Left) & Status (Right) Filters */}
       <div style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: '8px',
+        gap: '10px',
         backgroundColor: isLight ? '#ffffff' : '#0b162c',
         border: isLight ? '1px solid #cbd5e1' : '1px solid #1e3a8a',
         borderRadius: '12px',
-        padding: isMobile ? '10px' : '10px 14px'
+        padding: isMobile ? '10px' : '12px 16px',
+        boxShadow: isLight ? '0 2px 8px rgba(15, 23, 42, 0.04)' : 'none'
       }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', justifyContent: 'space-between' }}>
+          {/* SUBJECT LEFT */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+            {!isMobile && (
+              <span style={{ fontSize: '10.5px', fontWeight: '800', color: isLight ? '#475569' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.4px', marginRight: '2px' }}>
+                Subject:
+              </span>
+            )}
             {['All', 'Mathematics', 'Physics', 'Chemistry'].map((subName) => {
               const meta = REPORT_SUBJECT_META[subName];
               const isActive = qViewerSubject === subName;
@@ -278,15 +292,15 @@ const QuestionPaperTab = ({
                   type="button"
                   onClick={() => { setQViewerSubject(subName); }}
                   style={{
-                    padding: isMobile ? '6px 9px' : '6px 12px',
-                    borderRadius: '9px',
-                    border: isActive ? `1px solid ${meta.accent}` : (isLight ? '1px solid #cbd5e1' : '1px solid #334155'),
-                    background: isActive ? meta.grad : (isLight ? '#f8fafc' : '#0f172a'),
-                    color: isActive ? '#ffffff' : (isLight ? '#1e293b' : '#ffffff'),
-                    fontSize: isMobile ? '11px' : '12px',
+                    padding: isMobile ? '5px 9px' : '5px 12px',
+                    borderRadius: '999px',
+                    border: isActive ? '1px solid #1d4ed8' : (isLight ? '1px solid #cbd5e1' : '1px solid #334155'),
+                    background: isActive ? '#2563eb' : (isLight ? '#ffffff' : '#0f172a'),
+                    color: isActive ? '#ffffff' : (isLight ? '#334155' : '#e2e8f0'),
+                    fontSize: isMobile ? '11px' : '11.5px',
                     fontWeight: '700',
                     cursor: 'pointer',
-                    boxShadow: isActive ? `0 3px 10px ${meta.softBg}` : 'none'
+                    boxShadow: isActive ? '0 2px 6px rgba(37, 99, 235, 0.28)' : 'none'
                   }}
                 >
                   {subName === 'All' ? `All (${subQs})` : `${isMobile ? meta.short : subName} (${subQs})`}
@@ -295,12 +309,18 @@ const QuestionPaperTab = ({
             })}
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+          {/* STATUS RIGHT */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+            {!isMobile && (
+              <span style={{ fontSize: '10.5px', fontWeight: '800', color: isLight ? '#475569' : '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.4px', marginRight: '2px' }}>
+                Status:
+              </span>
+            )}
             {[
-              { id: 'All', label: `All (${countByStatus.All})`, color: isLight ? '#1d4ed8' : '#60a5fa' },
-              { id: 'Correct', label: `✓ Correct (${countByStatus.Correct})`, color: isLight ? '#15803d' : '#4ade80' },
-              { id: 'Wrong', label: `✗ Wrong (${countByStatus.Wrong})`, color: isLight ? '#dc2626' : '#f87171' },
-              { id: 'Unattempted', label: `○ Unattempted (${countByStatus.Unattempted})`, color: isLight ? '#475569' : '#94a3b8' }
+              { id: 'All', label: `All (${countByStatus.All})`, lBg: '#2563eb', lColor: '#ffffff', lBorder: '#1d4ed8', dBg: '#1e3a8a', dColor: '#60a5fa', dBorder: '#60a5fa' },
+              { id: 'Correct', label: `✓ Correct (${countByStatus.Correct})`, lBg: '#dcfce7', lColor: '#15803d', lBorder: '#86efac', dBg: 'rgba(22, 163, 74, 0.16)', dColor: '#4ade80', dBorder: 'rgba(74, 222, 128, 0.45)' },
+              { id: 'Wrong', label: `✗ Wrong (${countByStatus.Wrong})`, lBg: '#fee2e2', lColor: '#dc2626', lBorder: '#fca5a5', dBg: 'rgba(220, 38, 38, 0.16)', dColor: '#f87171', dBorder: 'rgba(248, 113, 113, 0.45)' },
+              { id: 'Unattempted', label: `○ Unattempted (${countByStatus.Unattempted})`, lBg: '#fef9c3', lColor: '#a16207', lBorder: '#fde047', dBg: 'rgba(234, 179, 8, 0.14)', dColor: '#facc15', dBorder: 'rgba(250, 204, 21, 0.4)' }
             ].map((st) => {
               const active = qViewerStatus === st.id;
               return (
@@ -309,14 +329,21 @@ const QuestionPaperTab = ({
                   type="button"
                   onClick={() => setQViewerStatus(st.id)}
                   style={{
-                    padding: isMobile ? '5px 8px' : '5px 10px',
-                    borderRadius: '8px',
-                    border: active ? `1px solid ${st.color}` : (isLight ? '1px solid #e2e8f0' : '1px solid #1e293b'),
-                    backgroundColor: active ? (isLight ? '#eff6ff' : 'rgba(30, 58, 138, 0.45)') : (isLight ? '#f8fafc' : '#0f172a'),
-                    color: active ? st.color : (isLight ? '#475569' : '#cbd5e1'),
+                    padding: isMobile ? '5px 9px' : '5px 12px',
+                    borderRadius: '999px',
+                    border: active
+                      ? `1.5px solid ${isLight ? (st.id === 'All' ? '#1d4ed8' : st.lColor) : st.dColor}`
+                      : `1px solid ${isLight ? st.lBorder : st.dBorder}`,
+                    backgroundColor: isLight
+                      ? (st.id === 'All' && !active ? '#ffffff' : st.lBg)
+                      : st.dBg,
+                    color: isLight
+                      ? (st.id === 'All' && !active ? '#334155' : st.lColor)
+                      : st.dColor,
                     fontSize: isMobile ? '10.5px' : '11.5px',
                     fontWeight: '700',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    boxShadow: active ? '0 2px 6px rgba(37, 99, 235, 0.18)' : 'none'
                   }}
                 >
                   {st.label}
@@ -333,13 +360,13 @@ const QuestionPaperTab = ({
           backgroundColor: isLight ? '#eff6ff' : 'rgba(14, 165, 233, 0.1)',
           border: isLight ? '1px solid #bfdbfe' : '1px solid rgba(56, 189, 248, 0.35)',
           borderRadius: '8px',
-          padding: '6px 10px',
-          fontSize: isMobile ? '10.5px' : '11.5px',
+          padding: '7px 12px',
+          fontSize: isMobile ? '10.5px' : '12px',
           color: isLight ? '#1e40af' : '#bae6fd',
           fontWeight: '600'
         }}>
           <span>ℹ️</span>
-          <span>Click any question row below to view full question image, all 4 options & official NTA answer key.</span>
+          <span>Click any row or the <b>👁 View</b> pill button to inspect the full Question image, all 4 Option images &amp; Official Key popup.</span>
         </div>
       </div>
 
@@ -352,7 +379,7 @@ const QuestionPaperTab = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {filteredQuestions.map((q, idx) => {
             const stStyle = getStatusPillStyle(q.status, isLight);
-            const subMeta = REPORT_SUBJECT_META[q.subjectName] || REPORT_SUBJECT_META.Mathematics;
+            const subPal = getSubjectPillPalette(q.subjectName);
             const markStr = q.marks > 0 ? `+${q.marks}` : String(q.marks);
             return (
               <div
@@ -370,44 +397,46 @@ const QuestionPaperTab = ({
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '12px', fontWeight: '800', color: isLight ? '#0f172a' : '#ffffff' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '12.5px', fontWeight: '800', color: isLight ? '#0f172a' : '#ffffff' }}>
                       Q.{qViewerSubject === 'All' ? q.globalNumber : q.qNumber}
                     </span>
-                    {qViewerSubject === 'All' && (
-                      <span style={{ fontSize: '9.5px', fontWeight: '800', backgroundColor: subMeta.grad ? undefined : subMeta.softBg, background: subMeta.grad, color: '#ffffff', padding: '2px 6px', borderRadius: '6px' }}>
-                        {subMeta.short}
-                      </span>
-                    )}
-                    <span style={{ fontSize: '10px', color: isLight ? '#1d4ed8' : '#93c5fd', backgroundColor: isLight ? '#eff6ff' : 'rgba(37,99,235,0.2)', padding: '2px 6px', borderRadius: '6px', fontWeight: '700' }}>Sec {q.section}</span>
-                    <span style={{ fontSize: '11px', color: isLight ? '#475569' : '#94a3b8', fontWeight: '600' }}>{q.questionId}</span>
+                    <span style={{ fontSize: '11.5px', color: isLight ? '#0f172a' : '#f8fafc', fontWeight: '700' }}>{q.questionId}</span>
+                    <span style={{
+                      background: isLight ? '#eff6ff' : 'rgba(37, 99, 235, 0.2)',
+                      color: isLight ? '#1d4ed8' : '#93c5fd',
+                      border: isLight ? '1px solid #bfdbfe' : '1px solid rgba(96, 165, 250, 0.45)',
+                      fontSize: '10px',
+                      fontWeight: '700',
+                      padding: '2px 8px',
+                      borderRadius: '999px'
+                    }}>
+                      👁 View
+                    </span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ backgroundColor: stStyle.bg, border: `1px solid ${stStyle.border}`, color: stStyle.color, padding: '2px 7px', borderRadius: '999px', fontSize: '10px', fontWeight: '700' }}>
+                    <span style={{ backgroundColor: stStyle.bg, border: `1px solid ${stStyle.border}`, color: stStyle.color, padding: '2px 8px', borderRadius: '999px', fontSize: '10px', fontWeight: '700' }}>
                       {stStyle.label}
                     </span>
                     <span style={{ color: stStyle.markColor, fontWeight: '800', fontSize: '12px' }}>{markStr}</span>
                   </div>
                 </div>
 
-                {q.questionImg ? (
-                  <div style={{ backgroundColor: '#ffffff', borderRadius: '6px', padding: '6px', border: isLight ? '1px solid #e2e8f0' : 'none', display: 'flex', justifyContent: 'center', overflow: 'hidden', maxHeight: '72px' }}>
-                    <img src={q.questionImg} alt={`Q${q.qNumber}`} referrerPolicy="no-referrer" style={{ maxHeight: '60px', maxWidth: '100%', objectFit: 'contain' }} />
-                  </div>
-                ) : q.questionText ? (
-                  <div style={{ fontSize: '11.5px', color: isLight ? '#1e293b' : '#e2e8f0', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {q.questionText}
-                  </div>
-                ) : null}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ backgroundColor: subPal.bg, color: subPal.color, border: subPal.border, fontSize: '10px', fontWeight: '700', padding: '2px 8px', borderRadius: '999px' }}>
+                    {q.subjectName}
+                  </span>
+                  <span style={{ fontSize: '10px', color: isLight ? '#64748b' : '#94a3b8', fontWeight: '600' }}>Sec {q.section}</span>
+                </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', borderTop: isLight ? '1px solid #e2e8f0' : '1px solid #1e293b', paddingTop: '6px', gap: '8px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0 }}>
                     <span style={{ color: isLight ? '#64748b' : '#94a3b8' }}>You:</span>
-                    {renderAnsPreview(q, false)}
+                    {renderAnsText(q, false)}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0 }}>
                     <span style={{ color: isLight ? '#64748b' : '#94a3b8' }}>Key:</span>
-                    {renderAnsPreview(q, true)}
+                    {renderAnsText(q, true)}
                   </div>
                 </div>
               </div>
@@ -415,22 +444,22 @@ const QuestionPaperTab = ({
           })}
         </div>
       ) : (
-        <div style={{ backgroundColor: isLight ? '#ffffff' : '#0b162c', border: isLight ? '1px solid #cbd5e1' : '1px solid #1e3a8a', borderRadius: '12px', overflow: 'hidden' }}>
+        <div style={{ backgroundColor: isLight ? '#ffffff' : '#0b162c', border: isLight ? '1px solid #cbd5e1' : '1px solid #1e3a8a', borderRadius: '12px', overflow: 'hidden', boxShadow: isLight ? '0 4px 16px rgba(15, 23, 42, 0.05)' : 'none' }}>
           <div style={{
             display: 'grid',
-            gridTemplateColumns: '64px minmax(195px, 1.35fr) 92px 118px minmax(120px, 1fr) minmax(130px, 1fr) 58px',
+            gridTemplateColumns: '72px 195px 125px 125px 1fr 1fr 64px',
             gap: '8px',
-            padding: '9px 14px',
-            backgroundColor: isLight ? '#eff6ff' : '#0f1e3a',
-            borderBottom: isLight ? '1px solid #bfdbfe' : '1px solid #1e3a8a',
-            fontSize: '11px',
+            padding: '11px 18px',
+            backgroundColor: isLight ? '#f8fafc' : '#0f1e3a',
+            borderBottom: isLight ? '1px solid #cbd5e1' : '1px solid #1e3a8a',
+            fontSize: '11.5px',
             fontWeight: '800',
-            color: isLight ? '#1e40af' : '#93c5fd',
+            color: isLight ? '#334155' : '#93c5fd',
             textTransform: 'uppercase',
             letterSpacing: '0.4px'
           }}>
             <div>Q.No</div>
-            <div>Question & ID</div>
+            <div>Question ID</div>
             <div>Subject</div>
             <div>Status</div>
             <div>Your Answer</div>
@@ -438,73 +467,82 @@ const QuestionPaperTab = ({
             <div style={{ textAlign: 'right' }}>Marks</div>
           </div>
 
-          <div style={{ maxHeight: '420px', overflowY: 'auto' }}>
+          <div>
             {filteredQuestions.map((q, idx) => {
               const stStyle = getStatusPillStyle(q.status, isLight);
-              const subMeta = REPORT_SUBJECT_META[q.subjectName] || REPORT_SUBJECT_META.Mathematics;
+              const subPal = getSubjectPillPalette(q.subjectName);
               const markStr = q.marks > 0 ? `+${q.marks}` : String(q.marks);
+              const isHover = hoveredIdx === idx;
               const rowBgDefault = isLight
-                ? (idx % 2 === 0 ? '#ffffff' : '#f8fafc')
+                ? '#ffffff'
                 : (idx % 2 === 0 ? '#0b162c' : '#0d1a33');
-              const rowBgHover = isLight ? '#eff6ff' : '#16274b';
+              const rowBgHover = isLight ? '#eff6ff' : '#14274c';
 
               return (
                 <div
                   key={`${q.questionId}-${idx}`}
                   onClick={() => onSelectQuestion(idx)}
+                  onMouseEnter={() => setHoveredIdx(idx)}
+                  onMouseLeave={() => setHoveredIdx(null)}
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: '64px minmax(195px, 1.35fr) 92px 118px minmax(120px, 1fr) minmax(130px, 1fr) 58px',
+                    gridTemplateColumns: '72px 195px 125px 125px 1fr 1fr 64px',
                     gap: '8px',
                     alignItems: 'center',
-                    padding: '8px 14px',
-                    borderBottom: isLight ? '1px solid #e2e8f0' : '1px solid #1e293b',
-                    backgroundColor: rowBgDefault,
+                    padding: '11px 18px',
+                    borderBottom: idx === filteredQuestions.length - 1 ? 'none' : (isLight ? '1px solid #e2e8f0' : '1px solid #1e293b'),
+                    backgroundColor: isHover ? rowBgHover : rowBgDefault,
                     cursor: 'pointer',
                     transition: 'background-color 0.15s ease'
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = rowBgHover; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = rowBgDefault; }}
                 >
-                  <div>
-                    <div style={{ color: isLight ? '#0f172a' : '#ffffff', fontWeight: '800', fontSize: '12.5px' }}>
-                      Q.{qViewerSubject === 'All' ? q.globalNumber : q.qNumber}
-                    </div>
-                    <div style={{ color: isLight ? '#64748b' : '#94a3b8', fontSize: '10px', fontWeight: '600' }}>Sec {q.section}</div>
+                  <div style={{ fontWeight: '800', color: isLight ? '#0f172a' : '#ffffff', fontSize: '13px' }}>
+                    {qViewerSubject === 'All' ? q.globalNumber : q.qNumber}.{' '}
+                    <span style={{ color: isLight ? '#64748b' : '#94a3b8', fontSize: '10px', fontWeight: '600' }}>Sec {q.section}</span>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                    {q.questionImg ? (
-                      <div style={{ backgroundColor: '#ffffff', borderRadius: '6px', padding: '3px 6px', width: '74px', height: '38px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', border: isLight ? '1px solid #cbd5e1' : '1px solid #334155' }}>
-                        <img src={q.questionImg} alt={`Q${q.qNumber}`} referrerPolicy="no-referrer" style={{ maxWidth: '64px', maxHeight: '32px', objectFit: 'contain' }} />
-                      </div>
-                    ) : (
-                      <div style={{ backgroundColor: isLight ? '#e2e8f0' : '#1e293b', color: isLight ? '#475569' : '#94a3b8', borderRadius: '6px', width: '74px', height: '38px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', fontWeight: '700' }}>
-                        No Img
-                      </div>
-                    )}
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ color: isLight ? '#0f172a' : '#f8fafc', fontWeight: '700', fontSize: '12px' }}>{q.questionId}</div>
-                      <div style={{ color: isLight ? '#2563eb' : '#60a5fa', fontSize: '10px', fontWeight: '600' }}>View question →</div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <span style={{ background: subMeta.grad, color: '#ffffff', padding: '3px 8px', borderRadius: '7px', fontSize: '10.5px', fontWeight: '700', display: 'inline-block' }}>
-                      {subMeta.short}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ color: isLight ? '#0f172a' : '#f8fafc', fontWeight: '800', fontSize: '13px', fontVariantNumeric: 'tabular-nums' }}>
+                      {q.questionId}
+                    </span>
+                    <span style={{
+                      background: isHover
+                        ? 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)'
+                        : (isLight ? '#eff6ff' : 'rgba(37, 99, 235, 0.2)'),
+                      color: isHover ? '#ffffff' : (isLight ? '#1d4ed8' : '#93c5fd'),
+                      border: isHover
+                        ? '1px solid #1d4ed8'
+                        : (isLight ? '1px solid #bfdbfe' : '1px solid rgba(96, 165, 250, 0.45)'),
+                      fontSize: '10.5px',
+                      fontWeight: '700',
+                      padding: '3px 10px',
+                      borderRadius: '999px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      boxShadow: isHover ? '0 2px 6px rgba(37, 99, 235, 0.28)' : 'none',
+                      transition: 'all 0.15s ease'
+                    }}>
+                      👁 View
                     </span>
                   </div>
 
                   <div>
-                    <span style={{ display: 'inline-block', backgroundColor: stStyle.bg, border: `1px solid ${stStyle.border}`, color: stStyle.color, padding: '3px 8px', borderRadius: '999px', fontSize: '10.5px', fontWeight: '700' }}>
+                    <span style={{ backgroundColor: subPal.bg, color: subPal.color, border: subPal.border, padding: '3px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: '700', display: 'inline-block' }}>
+                      {q.subjectName}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span style={{ display: 'inline-block', backgroundColor: stStyle.bg, border: `1px solid ${stStyle.border}`, color: stStyle.color, padding: '3px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: '700' }}>
                       {stStyle.label}
                     </span>
                   </div>
 
-                  <div style={{ minWidth: 0 }}>{renderAnsPreview(q, false)}</div>
-                  <div style={{ minWidth: 0 }}>{renderAnsPreview(q, true)}</div>
+                  <div style={{ minWidth: 0 }}>{renderAnsText(q, false)}</div>
+                  <div style={{ minWidth: 0 }}>{renderAnsText(q, true)}</div>
 
-                  <div style={{ textAlign: 'right', color: stStyle.markColor, fontWeight: '900', fontSize: '13px' }}>
+                  <div style={{ textAlign: 'right', color: stStyle.markColor, fontWeight: '800', fontSize: '13.5px' }}>
                     {markStr}
                   </div>
                 </div>
@@ -1394,6 +1432,39 @@ function App() {
   const [selectedQuestionIdx, setSelectedQuestionIdx] = useState(null);
   const [viewerTheme, setViewerTheme] = useState('dark');
   const [evaluatorLoading, setEvaluatorLoading] = useState(false);
+
+  const openFullPageReport = (data) => {
+    setReportTab('scorecard');
+    setQViewerSubject('All');
+    setQViewerStatus('All');
+    setSelectedQuestionIdx(null);
+    setScoreData(data);
+    window.scrollTo(0, 0);
+    if (!window.history.state?.jeeReportOpen) {
+      window.history.pushState({ jeeReportOpen: true }, '');
+    }
+  };
+
+  const closeFullPageReport = () => {
+    setSelectedQuestionIdx(null);
+    setScoreData(null);
+    window.scrollTo(0, 0);
+    if (window.history.state?.jeeReportOpen) {
+      window.history.back();
+    }
+  };
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (scoreData) {
+        setSelectedQuestionIdx(null);
+        setScoreData(null);
+        window.scrollTo(0, 0);
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [scoreData]);
   const [evaluatorError, setEvaluatorError] = useState('');
   const [isKeyAvailable, setIsKeyAvailable] = useState(false);
 
@@ -1689,11 +1760,7 @@ function App() {
 
     // 0-second instant local cache check (Same device / session)
     if (localEvalCache.current.has(cleanInputUrl)) {
-      setReportTab('scorecard');
-      setQViewerSubject('All');
-      setQViewerStatus('All');
-      setSelectedQuestionIdx(null);
-      setScoreData(localEvalCache.current.get(cleanInputUrl));
+      openFullPageReport(localEvalCache.current.get(cleanInputUrl));
       return;
     }
 
@@ -1759,11 +1826,7 @@ function App() {
           console.error("Supabase Try-Catch Error:", e);
         }
 
-        setReportTab('scorecard');
-        setQViewerSubject('All');
-        setQViewerStatus('All');
-        setSelectedQuestionIdx(null);
-        setScoreData(data);
+        openFullPageReport(data);
       } else {
         setShowServerBusyModal(true);
       }
@@ -2062,9 +2125,9 @@ function App() {
   };
 
   return (
-    <div style={{ backgroundColor: '#f1f5f9', minHeight: '100vh', width: '100%', fontFamily: '"Segoe UI", Roboto, sans-serif', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
+    <div style={{ backgroundColor: scoreData ? (viewerTheme === 'light' ? '#f1f5f9' : '#071022') : '#f1f5f9', minHeight: '100vh', width: '100%', fontFamily: '"Segoe UI", Roboto, sans-serif', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
       
-      <AutoPopup />
+      {!scoreData && <AutoPopup />}
 
       <style>{`
         body, #root, .modern-card, section { -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; }
@@ -2190,6 +2253,7 @@ function App() {
         }
       `}</style>
 
+      <div style={{ display: scoreData ? 'none' : 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
       <header style={{ backgroundColor: '#ffffff', padding: '18px 20px', width: '100%', boxSizing: 'border-box', position: 'relative', borderBottom: '1px solid #e2e8f0', boxShadow: '0 2px 10px rgba(0,0,0,0.03)' }}>
         <div className="header-content-wrapper" style={{ width: '100%', maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
           
@@ -2752,6 +2816,7 @@ function App() {
           </div>
         )}
       </div>
+      </div>
 
       {scoreData && (() => {
         const renderMobileScorecard = () => {
@@ -2760,8 +2825,9 @@ function App() {
               id="scorecard-modal-content"
               style={{
                 width: '100%',
-                maxWidth: '430px',
+                maxWidth: '480px',
                 margin: '0 auto',
+                padding: '10px 8px 24px',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '10px',
@@ -2781,8 +2847,27 @@ function App() {
                 }
               `}</style>
 
-              {/* Top Action Bar (Buttons equal size: Download on left, Close on right) */}
+              {/* Top Full-Page Action Bar (Back to Home + Download JPG) */}
               <div id="modal-action-buttons" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', width: '100%' }}>
+                <button 
+                  onClick={closeFullPageReport}
+                  style={{
+                    flex: 1,
+                    backgroundColor: viewerTheme === 'light' ? '#ffffff' : 'rgba(30, 58, 138, 0.5)',
+                    color: viewerTheme === 'light' ? '#0f172a' : '#bfdbfe',
+                    border: viewerTheme === 'light' ? '1px solid #cbd5e1' : '1px solid #3b82f6',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    fontWeight: '700',
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                >
+                  ← Back to Home
+                </button>
                 <button 
                   onClick={handleDownloadJPG}
                   disabled={downloading}
@@ -2806,26 +2891,6 @@ function App() {
                 >
                   <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                   {downloading ? 'Downloading...' : 'Download JPG'}
-                </button>
-                <button 
-                  onClick={() => { setSelectedQuestionIdx(null); setScoreData(null); }}
-                  style={{
-                    flex: 1,
-                    backgroundColor: '#dc2626',
-                    color: '#ffffff',
-                    border: '1px solid #b91c1c',
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    fontWeight: '700',
-                    fontSize: '13px',
-                    cursor: 'pointer',
-                    boxShadow: '0 4px 12px rgba(220, 38, 38, 0.4)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}
-                >
-                  Close Report ✕
                 </button>
               </div>
 
@@ -3155,9 +3220,10 @@ function App() {
               style={{ 
                 backgroundColor: isLight ? '#f1f5f9' : '#071022', 
                 width: isDownload ? '980px' : '100%', 
-                minWidth: isDownload ? '980px' : undefined, 
-                border: isLight ? '1px solid #93c5fd' : '1px solid #1e3a8a', 
-                borderRadius: '16px', 
+                minWidth: isDownload ? '980px' : undefined,
+                minHeight: isDownload ? undefined : '100vh',
+                border: isDownload ? '1px solid #1e3a8a' : 'none', 
+                borderRadius: isDownload ? '16px' : '0px', 
                 overflow: 'hidden', 
                 display: 'flex', 
                 flexDirection: 'column', 
@@ -3177,20 +3243,43 @@ function App() {
                 }
               `}</style>
             
-              {/* Header: Logo Left | Centered 2-Tabs Middle | Theme + Download + Close Right */}
+              {/* Header: Back + Logo Left | Centered 2-Tabs Middle | Theme + Download Right */}
               <div style={{ 
-                padding: isDownload ? '16px 25px' : '10px 16px', 
+                padding: isDownload ? '16px 25px' : '11px 28px', 
                 display: 'flex', 
                 flexWrap: isDownload ? 'nowrap' : 'wrap', 
                 justifyContent: 'space-between', 
                 alignItems: 'center', 
-                gap: '10px', 
-                borderBottom: isLight ? '1px solid #cbd5e1' : '1px solid #1e293b', 
+                gap: '12px', 
+                borderBottom: isLight ? '1px solid #cbd5e1' : '1px solid #1e3a8a', 
                 background: isLight
-                  ? 'linear-gradient(90deg, #eff6ff 0%, #dbeafe 50%, #eff6ff 100%)'
+                  ? 'linear-gradient(90deg, #ffffff 0%, #eff6ff 50%, #ffffff 100%)'
                   : 'linear-gradient(90deg, #071022 0%, #0d234a 50%, #071022 100%)' 
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  {!isDownload && (
+                    <button
+                      type="button"
+                      onClick={closeFullPageReport}
+                      style={{
+                        backgroundColor: isLight ? '#ffffff' : 'rgba(30, 58, 138, 0.45)',
+                        color: isLight ? '#1e293b' : '#bfdbfe',
+                        border: isLight ? '1px solid #cbd5e1' : '1px solid #3b82f6',
+                        padding: '7px 13px',
+                        borderRadius: '9px',
+                        cursor: 'pointer',
+                        fontSize: '12.5px',
+                        fontWeight: '700',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        boxShadow: isLight ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      ← Back to Home
+                    </button>
+                  )}
                   <div style={{ background: '#ffffff', borderRadius: '50%', padding: '3px', display: 'flex', boxShadow: isLight ? '0 1px 4px rgba(0,0,0,0.12)' : 'none' }}>
                      <div style={{ width: isDownload ? '36px' : '32px', height: isDownload ? '36px' : '32px', background: 'linear-gradient(45deg, #3b82f6, #ef4444, #eab308, #22c55e)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                        <div style={{ width: isDownload ? '16px' : '14px', height: isDownload ? '16px' : '14px', backgroundColor: 'white', borderRadius: '50%' }}></div>
@@ -3214,7 +3303,7 @@ function App() {
                 )}
                 
                 {!isDownload && (
-                  <div id="modal-action-buttons" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <div id="modal-action-buttons" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <ThemeToggleButton viewerTheme={viewerTheme} setViewerTheme={setViewerTheme} />
                     <button 
                       onClick={handleDownloadJPG} 
@@ -3223,10 +3312,10 @@ function App() {
                         backgroundColor: downloading ? '#1d4ed8' : '#2563eb', 
                         color: '#ffffff', 
                         border: '1px solid #1d4ed8', 
-                        padding: '6px 12px', 
-                        borderRadius: '7px', 
+                        padding: '7px 14px', 
+                        borderRadius: '8px', 
                         cursor: downloading ? 'not-allowed' : 'pointer', 
-                        fontWeight: '600', 
+                        fontWeight: '700', 
                         fontSize: '12.5px', 
                         display: 'flex', 
                         alignItems: 'center', 
@@ -3235,16 +3324,14 @@ function App() {
                       title="Download as JPG"
                     >
                       <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                      {downloading ? 'Downloading...' : 'Download'}
-                    </button>
-                    <button onClick={() => { setSelectedQuestionIdx(null); setScoreData(null); }} style={{ backgroundColor: '#dc2626', color: '#ffffff', border: '1px solid #b91c1c', padding: '6px 12px', borderRadius: '7px', cursor: 'pointer', fontWeight: '600', fontSize: '12.5px' }}>
-                      Close ✕
+                      {downloading ? 'Downloading...' : 'Download JPG'}
                     </button>
                   </div>
                 )}
               </div>
 
               {!isDownload && reportTab === 'questions' ? (
+                <div style={{ width: '100%', maxWidth: '1120px', margin: '0 auto', padding: '0 20px', boxSizing: 'border-box' }}>
                 <QuestionPaperTab
                   scoreData={scoreData}
                   qViewerSubject={qViewerSubject}
@@ -3255,8 +3342,9 @@ function App() {
                   isMobile={false}
                   viewerTheme={viewerTheme}
                 />
+                </div>
               ) : (
-              <div style={{ padding: isDownload ? '15px 25px' : '10px 15px 12px', flex: 1 }}>
+              <div style={{ padding: isDownload ? '15px 25px' : '16px 24px 24px', flex: 1, width: '100%', maxWidth: isDownload ? undefined : '1120px', margin: isDownload ? undefined : '0 auto', boxSizing: 'border-box' }}>
                 {/* Student Info */}
                 <div style={{ 
                   display: isDownload ? 'flex' : 'grid', 
@@ -3511,11 +3599,9 @@ function App() {
 
         return (
           <>
-            {/* 1. Visible Modal for Screen (Mobile & Desktop) */}
-            <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0, 0, 0, 0.85)', backdropFilter: 'blur(8px)', zIndex: 99999, display: 'flex', justifyContent: 'center', alignItems: 'center', padding: isMobileScorecard ? '8px 6px' : '10px', boxSizing: 'border-box' }}>
-              <div style={{ width: '100%', maxWidth: isMobileScorecard ? '430px' : '1000px', maxHeight: '96vh', overflowY: 'auto', overflowX: 'hidden', borderRadius: isMobileScorecard ? '14px' : '16px', boxShadow: isMobileScorecard ? 'none' : '0 0 40px rgba(13, 71, 161, 0.4)', WebkitOverflowScrolling: 'touch' }}>
-                {renderScorecardContent(false)}
-              </div>
+            {/* 1. Full-Page Result View for Screen (Mobile & Desktop) */}
+            <div style={{ width: '100%', minHeight: '100vh', boxSizing: 'border-box' }}>
+              {renderScorecardContent(false)}
             </div>
 
             {/* Method A Question Viewer Modal Popup */}
@@ -3899,7 +3985,8 @@ function App() {
         color: '#ffffff', 
         fontFamily: '"Segoe UI", sans-serif', 
         padding: '30px 20px', 
-        boxSizing: 'border-box'
+        boxSizing: 'border-box',
+        display: scoreData ? 'none' : undefined
       }}>
         <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '2px', background: 'linear-gradient(90deg, transparent, #38bdf8, #818cf8, transparent)' }}></div>
 
