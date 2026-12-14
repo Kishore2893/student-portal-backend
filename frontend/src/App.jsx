@@ -260,7 +260,7 @@ const QuestionPaperTab = ({
   };
 
   return (
-    <div style={{ padding: isMobile ? '10px 8px 18px' : '16px 0 28px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+    <div style={{ padding: isMobile ? '10px 8px 18px' : '14px 0 16px', display: 'flex', flexDirection: 'column', gap: '12px', flex: isMobile ? undefined : 1, minHeight: 0 }}>
       {/* Subject (Left) & Status (Right) Filters */}
       <div style={{
         display: 'flex',
@@ -270,7 +270,8 @@ const QuestionPaperTab = ({
         border: isLight ? '1px solid #cbd5e1' : '1px solid #1e3a8a',
         borderRadius: '12px',
         padding: isMobile ? '10px' : '12px 16px',
-        boxShadow: isLight ? '0 2px 8px rgba(15, 23, 42, 0.04)' : 'none'
+        boxShadow: isLight ? '0 2px 8px rgba(15, 23, 42, 0.04)' : 'none',
+        flexShrink: 0
       }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', justifyContent: 'space-between' }}>
           {/* SUBJECT LEFT */}
@@ -444,10 +445,10 @@ const QuestionPaperTab = ({
           })}
         </div>
       ) : (
-        <div style={{ backgroundColor: isLight ? '#ffffff' : '#0b162c', border: isLight ? '1px solid #cbd5e1' : '1px solid #1e3a8a', borderRadius: '12px', overflow: 'hidden', boxShadow: isLight ? '0 4px 16px rgba(15, 23, 42, 0.05)' : 'none' }}>
+        <div style={{ backgroundColor: isLight ? '#ffffff' : '#0b162c', border: isLight ? '1px solid #cbd5e1' : '1px solid #1e3a8a', borderRadius: '12px', overflow: 'hidden', boxShadow: isLight ? '0 4px 16px rgba(15, 23, 42, 0.05)' : 'none', display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
           <div style={{
             display: 'grid',
-            gridTemplateColumns: '72px 195px 125px 125px 1fr 1fr 64px',
+            gridTemplateColumns: '72px 205px 125px 125px 1fr 1fr 64px',
             gap: '8px',
             padding: '11px 18px',
             backgroundColor: isLight ? '#f8fafc' : '#0f1e3a',
@@ -456,7 +457,10 @@ const QuestionPaperTab = ({
             fontWeight: '800',
             color: isLight ? '#334155' : '#93c5fd',
             textTransform: 'uppercase',
-            letterSpacing: '0.4px'
+            letterSpacing: '0.4px',
+            flexShrink: 0,
+            overflowY: 'hidden',
+            scrollbarGutter: 'stable'
           }}>
             <div>Q.No</div>
             <div>Question ID</div>
@@ -467,7 +471,7 @@ const QuestionPaperTab = ({
             <div style={{ textAlign: 'right' }}>Marks</div>
           </div>
 
-          <div>
+          <div style={{ flex: 1, overflowY: 'auto', minHeight: 0, scrollbarGutter: 'stable' }}>
             {filteredQuestions.map((q, idx) => {
               const stStyle = getStatusPillStyle(q.status, isLight);
               const subPal = getSubjectPillPalette(q.subjectName);
@@ -486,7 +490,7 @@ const QuestionPaperTab = ({
                   onMouseLeave={() => setHoveredIdx(null)}
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: '72px 195px 125px 125px 1fr 1fr 64px',
+                    gridTemplateColumns: '72px 205px 125px 125px 1fr 1fr 64px',
                     gap: '8px',
                     alignItems: 'center',
                     padding: '11px 18px',
@@ -501,7 +505,7 @@ const QuestionPaperTab = ({
                     <span style={{ color: isLight ? '#64748b' : '#94a3b8', fontSize: '10px', fontWeight: '600' }}>Sec {q.section}</span>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '94px max-content', alignItems: 'center', gap: '8px' }}>
                     <span style={{ color: isLight ? '#0f172a' : '#f8fafc', fontWeight: '800', fontSize: '13px', fontVariantNumeric: 'tabular-nums' }}>
                       {q.questionId}
                     </span>
@@ -2134,8 +2138,6 @@ function App() {
 
   return (
     <div style={{ backgroundColor: scoreData ? (viewerTheme === 'light' ? '#f1f5f9' : '#071022') : '#f1f5f9', minHeight: '100vh', width: '100%', fontFamily: '"Segoe UI", Roboto, sans-serif', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
-      
-      {!scoreData && <AutoPopup />}
 
       <style>{`
         body, #root, .modern-card, section { -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; }
@@ -2262,6 +2264,7 @@ function App() {
       `}</style>
 
       <div style={{ display: scoreData ? 'none' : 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+      <AutoPopup />
       <header style={{ backgroundColor: '#ffffff', padding: '18px 20px', width: '100%', boxSizing: 'border-box', position: 'relative', borderBottom: '1px solid #e2e8f0', boxShadow: '0 2px 10px rgba(0,0,0,0.03)' }}>
         <div className="header-content-wrapper" style={{ width: '100%', maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
           
@@ -3230,6 +3233,8 @@ function App() {
                 width: isDownload ? '980px' : '100%', 
                 minWidth: isDownload ? '980px' : undefined,
                 minHeight: isDownload ? undefined : '100vh',
+                height: (!isDownload && reportTab === 'questions') ? '100vh' : undefined,
+                maxHeight: (!isDownload && reportTab === 'questions') ? '100vh' : undefined,
                 border: isDownload ? '1px solid #1e3a8a' : 'none', 
                 borderRadius: isDownload ? '16px' : '0px', 
                 overflow: 'hidden', 
@@ -3339,7 +3344,7 @@ function App() {
               </div>
 
               {!isDownload && reportTab === 'questions' ? (
-                <div style={{ width: '100%', maxWidth: '1120px', margin: '0 auto', padding: '0 20px', boxSizing: 'border-box' }}>
+                <div style={{ width: '100%', maxWidth: '1120px', margin: '0 auto', padding: '0 20px', boxSizing: 'border-box', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
                 <QuestionPaperTab
                   scoreData={scoreData}
                   qViewerSubject={qViewerSubject}
