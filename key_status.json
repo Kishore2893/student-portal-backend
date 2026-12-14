@@ -1,4 +1,4 @@
 {
-  "isKeyAvailable": false,
+  "isKeyAvailable": true,
   "description": "NTA Answer Key status toggle. Set to true when the official key is uploaded and ready for evaluation."
 }
