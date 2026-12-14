@@ -581,18 +581,39 @@ function App() {
     return (parsed >= BASELINE_COUNT && parsed < 1000000) ? parsed : 129;
   });
 
-  // 🔑 Check NTA Answer Key Availability Status Dynamically
+  // 🔑 Check NTA Answer Key Availability Status Dynamically (Supabase first, backend fallback)
   useEffect(() => {
-    fetch('https://student-portal-backend-vo2b.onrender.com/api/check-key-status')
-      .then(res => res.json())
-      .then(data => {
-        if (data && typeof data.available === 'boolean') {
+    let isMounted = true;
+
+    const checkKeyStatus = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('portal_settings')
+          .select('is_enabled')
+          .eq('setting_key', 'is_key_available')
+          .maybeSingle();
+
+        if (!error && data && typeof data.is_enabled === 'boolean' && isMounted) {
+          setIsKeyAvailable(data.is_enabled);
+          return;
+        }
+      } catch (err) {
+        console.log('[Key Status] Supabase check fallback:', err);
+      }
+
+      try {
+        const res = await fetch('https://student-portal-backend-vo2b.onrender.com/api/check-key-status');
+        const data = await res.json();
+        if (data && typeof data.available === 'boolean' && isMounted) {
           setIsKeyAvailable(data.available);
         }
-      })
-      .catch(err => {
+      } catch (err) {
         console.log('[Key Status] Backend unreachable or key not uploaded yet:', err);
-      });
+      }
+    };
+
+    checkKeyStatus();
+    return () => { isMounted = false; };
   }, []);
 
   useEffect(() => {
