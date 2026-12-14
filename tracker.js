@@ -118,6 +118,7 @@ async function handleScoreEvaluationAlert(responseUrl, studentInfo, totalMarks) 
 }
 
 module.exports = {
+    supabase,
     handleLoginAlert,
     handleScoreEvaluationAlert
 };
