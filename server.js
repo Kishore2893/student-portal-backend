@@ -141,15 +141,30 @@ function checkAndLoadMasterKey() {
 
 // 3.2 Instant 0-second evaluation cache (In-Memory + Disk Persistence)
 const EVAL_CACHE_FILE = path.join(__dirname, 'evaluations_cache.json');
+const EVAL_CACHE_VERSION = 3; // Bump when evaluation payload format changes to purge stale entries
 let evaluationCache = new Map();
+
+function isFreshCacheEntry(entry) {
+    return Boolean(entry && entry.cacheVersion === EVAL_CACHE_VERSION);
+}
 
 function loadEvaluationCache() {
     try {
         if (fs.existsSync(EVAL_CACHE_FILE)) {
             const raw = fs.readFileSync(EVAL_CACHE_FILE, 'utf-8');
             const data = JSON.parse(raw);
-            evaluationCache = new Map(Object.entries(data));
-            console.log(`[Cache] Success: Loaded ${evaluationCache.size} previous evaluations from disk.`);
+            const entries = Object.entries(data);
+            const freshEntries = entries.filter(([, val]) => isFreshCacheEntry(val));
+            evaluationCache = new Map(freshEntries);
+            if (freshEntries.length !== entries.length) {
+                if (freshEntries.length === 0) {
+                    try { fs.unlinkSync(EVAL_CACHE_FILE); } catch (e) {}
+                } else {
+                    try { fs.writeFileSync(EVAL_CACHE_FILE, JSON.stringify(Object.fromEntries(evaluationCache), null, 2)); } catch (e) {}
+                }
+                console.log(`[Cache] Purged ${entries.length - freshEntries.length} stale old-format cache entries.`);
+            }
+            console.log(`[Cache] Success: Loaded ${evaluationCache.size} fresh evaluations from disk.`);
         }
     } catch (e) {
         console.error("[Cache] Failed to load cache file:", e.message);
@@ -372,7 +387,7 @@ function resolveDigialmAssetUrl(rawSrc, sheetUrl) {
     if (!rawSrc || typeof rawSrc !== 'string') return '';
     const trimmed = rawSrc.trim();
     if (!trimmed) return '';
-    if (/\/?(?:right|wrong|correct|incorrect|tick|cross)\.(?:gif|png|jpg)$/i.test(trimmed)) return '';
+    if (/\/?(?:right|wrong|correct|incorrect|tick|cross)(?:ans)?\.(?:gif|png|jpg|jpeg)$/i.test(trimmed)) return '';
     if (/^data:image\//i.test(trimmed)) return trimmed;
     try {
         return new URL(trimmed, sheetUrl).href;
@@ -399,28 +414,47 @@ function extractQuestionMedia($, el, sheetUrl, isSectionB, optionIdMap) {
 
     $qContent.find('tr').each((_, rowEl) => {
         const $row = $(rowEl);
+        if ($row.find('tr').length > 0) return;
         if ($row.find('table.menu-tbl').length > 0 || $row.closest('table.menu-tbl').length > 0) return;
 
-        const rowText = $row.text().replace(/\s+/g, ' ').trim();
+        const rowText = $row.text().replace(/[\s\u00a0]+/g, ' ').trim();
         if (!rowText && $row.find('img').length === 0) return;
         if (/Question\s*ID\s*:|Option\s*[1-4]\s*ID\s*:|Chosen\s*Option\s*:|Given\s*Answer\s*:|Question\s*Type\s*:/i.test(rowText)) {
             return;
         }
+        if (/^Q\.\s*\d+\b/i.test(rowText)) return;
 
-        const optMatch = rowText.match(/^(?:[✓✗✕✔]\s*)?([1-4])\.\s*(.*)$/);
-        if (optMatch) {
-            const optNum = optMatch[1];
-            if (!optionMedia[optNum]) {
-                let optImg = '';
-                $row.find('img').each((__, imgEl) => {
-                    if (optImg) return;
-                    const resolved = resolveDigialmAssetUrl($(imgEl).attr('src'), sheetUrl);
-                    if (resolved) optImg = resolved;
-                });
-                const optText = (optMatch[2] || '').replace(/\s+/g, ' ').trim();
-                optionMedia[optNum] = { imgSrc: optImg, text: optText };
-                optionMatchedRows.add(rowEl);
+        // Digialm puts "Ans" in the first <td> and "1. <img...>" in the second <td> on Option 1
+        let optNum = '';
+        let optText = '';
+        $row.children('td, th').each((__, cellEl) => {
+            if (optNum) return;
+            const cellText = $(cellEl).text().replace(/[\s\u00a0]+/g, ' ').trim();
+            const cellMatch = cellText.match(/^(?:(?:Ans|Options?)\s*:?\s*)?(?:[✓✗✕✔✖✘]\s*)?([1-4])\.\s*(.*)$/i);
+            if (cellMatch) {
+                optNum = cellMatch[1];
+                optText = (cellMatch[2] || '').trim();
             }
+        });
+
+        if (!optNum) {
+            const rowMatch = rowText.match(/^(?:(?:Ans|Options?)\s*:?\s*)?(?:[✓✗✕✔✖✘]\s*)?([1-4])\.\s*(.*)$/i);
+            if (rowMatch) {
+                optNum = rowMatch[1];
+                optText = (rowMatch[2] || '').trim();
+            }
+        }
+
+        if (optNum && !optionMedia[optNum]) {
+            const candidateImgs = [];
+            $row.find('img').each((__, imgEl) => {
+                const resolved = resolveDigialmAssetUrl($(imgEl).attr('src'), sheetUrl);
+                if (resolved) candidateImgs.push(resolved);
+            });
+            // Prefer the last valid image in case an unrecognized leading status icon exists before the option image
+            const optImg = candidateImgs.length > 0 ? candidateImgs[candidateImgs.length - 1] : '';
+            optionMedia[optNum] = { imgSrc: optImg, text: optText };
+            optionMatchedRows.add(rowEl);
         }
     });
 
@@ -429,10 +463,11 @@ function extractQuestionMedia($, el, sheetUrl, isSectionB, optionIdMap) {
     $qContent.find('tr').each((_, rowEl) => {
         if (optionMatchedRows.has(rowEl)) return;
         const $row = $(rowEl);
+        if ($row.find('tr').length > 0) return;
         if ($row.find('table.menu-tbl').length > 0 || $row.closest('table.menu-tbl').length > 0) return;
         if ($row.find('tr').toArray().some(inner => optionMatchedRows.has(inner))) return;
 
-        const rowText = $row.text().replace(/\s+/g, ' ').trim();
+        const rowText = $row.text().replace(/[\s\u00a0]+/g, ' ').trim();
         if (/Question\s*ID\s*:|Option\s*[1-4]\s*ID\s*:|Chosen\s*Option\s*:|Given\s*Answer\s*:|Question\s*Type\s*:/i.test(rowText)) {
             return;
         }
@@ -479,10 +514,11 @@ function extractQuestionMedia($, el, sheetUrl, isSectionB, optionIdMap) {
 
 async function evaluateSheetTask(req, res, url, cleanUrl) {
     // Re-check 0-second cache in case an earlier queued request already evaluated this URL
-    if (evaluationCache.has(cleanUrl)) {
+    const queuedCached = evaluationCache.get(cleanUrl);
+    if (isFreshCacheEntry(queuedCached)) {
         console.log(`[Cache Hit - 0s] Instant result served from queue for: ${cleanUrl}`);
         if (!res.headersSent && !res.writableEnded) {
-            res.json(evaluationCache.get(cleanUrl));
+            res.json(queuedCached);
         }
         return;
     }
@@ -706,6 +742,7 @@ async function evaluateSheetTask(req, res, url, cleanUrl) {
 
         const resultData = {
             success: true,
+            cacheVersion: EVAL_CACHE_VERSION,
             studentInfo,
             totalMarks,
             correctCount,
@@ -739,9 +776,13 @@ app.post('/api/evaluate-sheet', async (req, res) => {
     const cleanUrl = url.trim();
 
     // Instant 0-second cache check (serves repeated URLs from any device in 0ms without queuing)
-    if (evaluationCache.has(cleanUrl)) {
+    const cachedResult = evaluationCache.get(cleanUrl);
+    if (isFreshCacheEntry(cachedResult)) {
         console.log(`[Cache Hit - 0s] Instant result served for: ${cleanUrl}`);
-        return res.json(evaluationCache.get(cleanUrl));
+        return res.json(cachedResult);
+    }
+    if (evaluationCache.has(cleanUrl)) {
+        evaluationCache.delete(cleanUrl);
     }
 
     const keyStatus = await getAnswerKeyStatus();
