@@ -139,10 +139,12 @@ function checkAndLoadMasterKey() {
     return MASTER_KEY_MAP;
 }
 
-// 3.2 Instant 0-second evaluation cache (In-Memory + Disk Persistence)
+// 3.2 Instant 0-second evaluation cache + Shift-level Question Media Bank (In-Memory + Async Disk Persistence)
 const EVAL_CACHE_FILE = path.join(__dirname, 'evaluations_cache.json');
+const QUESTION_BANK_FILE = path.join(__dirname, 'question_bank_cache.json');
 const EVAL_CACHE_VERSION = 3; // Bump when evaluation payload format changes to purge stale entries
 let evaluationCache = new Map();
+let questionMediaBank = new Map();
 
 function isFreshCacheEntry(entry) {
     return Boolean(entry && entry.cacheVersion === EVAL_CACHE_VERSION);
@@ -160,7 +162,7 @@ function loadEvaluationCache() {
                 if (freshEntries.length === 0) {
                     try { fs.unlinkSync(EVAL_CACHE_FILE); } catch (e) {}
                 } else {
-                    try { fs.writeFileSync(EVAL_CACHE_FILE, JSON.stringify(Object.fromEntries(evaluationCache), null, 2)); } catch (e) {}
+                    try { fs.writeFileSync(EVAL_CACHE_FILE, JSON.stringify(Object.fromEntries(evaluationCache))); } catch (e) {}
                 }
                 console.log(`[Cache] Purged ${entries.length - freshEntries.length} stale old-format cache entries.`);
             }
@@ -169,8 +171,94 @@ function loadEvaluationCache() {
     } catch (e) {
         console.error("[Cache] Failed to load cache file:", e.message);
     }
+
+    try {
+        if (fs.existsSync(QUESTION_BANK_FILE)) {
+            const rawBank = fs.readFileSync(QUESTION_BANK_FILE, 'utf-8');
+            questionMediaBank = new Map(Object.entries(JSON.parse(rawBank)));
+            console.log(`[Question Bank] Loaded ${questionMediaBank.size} cached questions into RAM.`);
+        }
+    } catch (e) {
+        console.error("[Question Bank] Failed to load disk bank:", e.message);
+    }
 }
 loadEvaluationCache();
+
+let bankSavePending = false;
+function scheduleQuestionBankSave() {
+    if (bankSavePending) return;
+    bankSavePending = true;
+    setTimeout(() => {
+        bankSavePending = false;
+        try {
+            const obj = Object.fromEntries(questionMediaBank);
+            fs.promises.writeFile(QUESTION_BANK_FILE, JSON.stringify(obj)).catch((e) => {
+                console.error("[Question Bank] Disk save error:", e.message);
+            });
+        } catch (e) {}
+    }, 300);
+}
+
+function getMediaFromQuestionBank(qId, isSectionB, optionIdMap) {
+    const banked = questionMediaBank.get(qId);
+    if (!banked) return null;
+
+    if (isSectionB) {
+        return {
+            questionImg: banked.questionImg || '',
+            questionImgs: banked.questionImgs || [],
+            questionText: banked.questionText || '',
+            options: []
+        };
+    }
+
+    const labels = ['A', 'B', 'C', 'D'];
+    const options = [];
+    for (let i = 1; i <= 4; i++) {
+        const key = String(i);
+        const optId = optionIdMap[key] || '';
+        const asset = optId ? banked.optionAssetsById?.[optId] : null;
+        if (optId && !asset) {
+            return null;
+        }
+        options.push({
+            label: labels[i - 1],
+            num: key,
+            optionId: optId,
+            imgSrc: asset?.imgSrc || '',
+            text: asset?.text || ''
+        });
+    }
+
+    return {
+        questionImg: banked.questionImg || '',
+        questionImgs: banked.questionImgs || [],
+        questionText: banked.questionText || '',
+        options
+    };
+}
+
+function storeMediaInQuestionBank(qId, isSectionB, media) {
+    const existing = questionMediaBank.get(qId);
+    const optionAssetsById = { ...(existing?.optionAssetsById || {}) };
+    if (!isSectionB && Array.isArray(media.options)) {
+        media.options.forEach((opt) => {
+            if (opt.optionId) {
+                optionAssetsById[opt.optionId] = {
+                    imgSrc: opt.imgSrc || '',
+                    text: opt.text || ''
+                };
+            }
+        });
+    }
+    questionMediaBank.set(qId, {
+        questionImg: media.questionImg || existing?.questionImg || '',
+        questionImgs: (media.questionImgs && media.questionImgs.length > 0) ? media.questionImgs : (existing?.questionImgs || []),
+        questionText: media.questionText || existing?.questionText || '',
+        optionAssetsById
+    });
+    return true;
+}
 
 // Initial load of master key into RAM
 checkAndLoadMasterKey();
@@ -179,18 +267,27 @@ function saveEvaluationToCache(url, result) {
     try {
         evaluationCache.set(url, result);
         const obj = Object.fromEntries(evaluationCache);
-        fs.writeFileSync(EVAL_CACHE_FILE, JSON.stringify(obj, null, 2));
+        fs.promises.writeFile(EVAL_CACHE_FILE, JSON.stringify(obj)).catch((e) => {
+            console.error("[Cache] Failed to save cache file:", e.message);
+        });
     } catch (e) {
-        console.error("[Cache] Failed to save cache file:", e.message);
+        console.error("[Cache] Failed to serialize cache:", e.message);
     }
 }
 
 // 3.3 Dynamic Answer Key Status API (Supabase portal_settings first, key_status.json fallback)
 const KEY_STATUS_FILE = path.join(__dirname, 'key_status.json');
+let cachedKeyStatus = null;
+let cachedKeyStatusAt = 0;
+const KEY_STATUS_CACHE_TTL_MS = 10000;
 
-async function getAnswerKeyStatus() {
+async function getAnswerKeyStatus(forceFresh = false) {
     checkAndLoadMasterKey();
     const keyCount = Object.keys(MASTER_KEY_MAP).length;
+
+    if (!forceFresh && cachedKeyStatus && (Date.now() - cachedKeyStatusAt) < KEY_STATUS_CACHE_TTL_MS) {
+        return { ...cachedKeyStatus, questionCount: keyCount };
+    }
 
     // 1. Live toggle from Supabase portal_settings (no redeploy needed)
     if (supabase) {
@@ -202,11 +299,13 @@ async function getAnswerKeyStatus() {
                 .maybeSingle();
 
             if (!error && data && typeof data.is_enabled === 'boolean') {
-                return {
+                cachedKeyStatus = {
                     available: data.is_enabled,
                     questionCount: keyCount,
                     isManualOverride: true
                 };
+                cachedKeyStatusAt = Date.now();
+                return cachedKeyStatus;
             }
         } catch (e) {
             console.error("[Key Status Supabase Error]", e.message);
@@ -219,11 +318,13 @@ async function getAnswerKeyStatus() {
             const raw = fs.readFileSync(KEY_STATUS_FILE, 'utf-8');
             const config = JSON.parse(raw);
             if (typeof config.isKeyAvailable === 'boolean') {
-                return {
+                cachedKeyStatus = {
                     available: config.isKeyAvailable,
                     questionCount: keyCount,
                     isManualOverride: true
                 };
+                cachedKeyStatusAt = Date.now();
+                return cachedKeyStatus;
             }
         } catch (e) {
             console.error("[Key Status Config Error]", e.message);
@@ -410,70 +511,61 @@ function extractQuestionMedia($, el, sheetUrl, isSectionB, optionIdMap) {
     }
 
     const optionMedia = {};
-    const optionMatchedRows = new Set();
-
-    $qContent.find('tr').each((_, rowEl) => {
-        const $row = $(rowEl);
-        if ($row.find('tr').length > 0) return;
-        if ($row.find('table.menu-tbl').length > 0 || $row.closest('table.menu-tbl').length > 0) return;
-
-        const rowText = $row.text().replace(/[\s\u00a0]+/g, ' ').trim();
-        if (!rowText && $row.find('img').length === 0) return;
-        if (/Question\s*ID\s*:|Option\s*[1-4]\s*ID\s*:|Chosen\s*Option\s*:|Given\s*Answer\s*:|Question\s*Type\s*:/i.test(rowText)) {
-            return;
-        }
-        if (/^Q\.\s*\d+\b/i.test(rowText)) return;
-
-        // Digialm puts "Ans" in the first <td> and "1. <img...>" in the second <td> on Option 1
-        let optNum = '';
-        let optText = '';
-        $row.children('td, th').each((__, cellEl) => {
-            if (optNum) return;
-            const cellText = $(cellEl).text().replace(/[\s\u00a0]+/g, ' ').trim();
-            const cellMatch = cellText.match(/^(?:(?:Ans|Options?)\s*:?\s*)?(?:[✓✗✕✔✖✘]\s*)?([1-4])\.\s*(.*)$/i);
-            if (cellMatch) {
-                optNum = cellMatch[1];
-                optText = (cellMatch[2] || '').trim();
-            }
-        });
-
-        if (!optNum) {
-            const rowMatch = rowText.match(/^(?:(?:Ans|Options?)\s*:?\s*)?(?:[✓✗✕✔✖✘]\s*)?([1-4])\.\s*(.*)$/i);
-            if (rowMatch) {
-                optNum = rowMatch[1];
-                optText = (rowMatch[2] || '').trim();
-            }
-        }
-
-        if (optNum && !optionMedia[optNum]) {
-            const candidateImgs = [];
-            $row.find('img').each((__, imgEl) => {
-                const resolved = resolveDigialmAssetUrl($(imgEl).attr('src'), sheetUrl);
-                if (resolved) candidateImgs.push(resolved);
-            });
-            // Prefer the last valid image in case an unrecognized leading status icon exists before the option image
-            const optImg = candidateImgs.length > 0 ? candidateImgs[candidateImgs.length - 1] : '';
-            optionMedia[optNum] = { imgSrc: optImg, text: optText };
-            optionMatchedRows.add(rowEl);
-        }
-    });
-
     const questionImgs = [];
     const textChunks = [];
+
     $qContent.find('tr').each((_, rowEl) => {
-        if (optionMatchedRows.has(rowEl)) return;
         const $row = $(rowEl);
-        if ($row.find('tr').length > 0) return;
-        if ($row.find('table.menu-tbl').length > 0 || $row.closest('table.menu-tbl').length > 0) return;
-        if ($row.find('tr').toArray().some(inner => optionMatchedRows.has(inner))) return;
+        if ($row.closest('table.menu-tbl').length > 0) return;
+        const $cells = $row.children('td, th');
+        // Skip outer wrapper rows that contain nested layout/menu tables
+        if ($cells.children('table').length > 0) return;
 
         const rowText = $row.text().replace(/[\s\u00a0]+/g, ' ').trim();
+        const imgs = $row.find('img');
+        if (!rowText && imgs.length === 0) return;
         if (/Question\s*ID\s*:|Option\s*[1-4]\s*ID\s*:|Chosen\s*Option\s*:|Given\s*Answer\s*:|Question\s*Type\s*:/i.test(rowText)) {
             return;
         }
 
-        $row.find('img').each((__, imgEl) => {
-            if ($(imgEl).closest('table.menu-tbl').length > 0) return;
+        const isQuestionHeaderRow = /^Q\.\s*\d+\b/i.test(rowText);
+        let optNum = '';
+        let optText = '';
+
+        if (!isQuestionHeaderRow) {
+            // Digialm puts "Ans" in the first <td> and "1. <img...>" in the second <td> on Option 1
+            $cells.each((__, cellEl) => {
+                if (optNum) return;
+                const cellText = $(cellEl).text().replace(/[\s\u00a0]+/g, ' ').trim();
+                const cellMatch = cellText.match(/^(?:(?:Ans|Options?)\s*:?\s*)?(?:[✓✗✕✔✖✘]\s*)?([1-4])\.\s*(.*)$/i);
+                if (cellMatch) {
+                    optNum = cellMatch[1];
+                    optText = (cellMatch[2] || '').trim();
+                }
+            });
+
+            if (!optNum) {
+                const rowMatch = rowText.match(/^(?:(?:Ans|Options?)\s*:?\s*)?(?:[✓✗✕✔✖✘]\s*)?([1-4])\.\s*(.*)$/i);
+                if (rowMatch) {
+                    optNum = rowMatch[1];
+                    optText = (rowMatch[2] || '').trim();
+                }
+            }
+        }
+
+        if (optNum) {
+            if (!optionMedia[optNum]) {
+                let optImg = '';
+                imgs.each((__, imgEl) => {
+                    const resolved = resolveDigialmAssetUrl($(imgEl).attr('src'), sheetUrl);
+                    if (resolved) optImg = resolved;
+                });
+                optionMedia[optNum] = { imgSrc: optImg, text: optText };
+            }
+            return;
+        }
+
+        imgs.each((__, imgEl) => {
             const resolved = resolveDigialmAssetUrl($(imgEl).attr('src'), sheetUrl);
             if (resolved && !questionImgs.includes(resolved)) {
                 questionImgs.push(resolved);
@@ -570,6 +662,7 @@ async function evaluateSheetTask(req, res, url, cleanUrl) {
         let currentSub = "Mathematics";
         let isSectionB = false;
         const processedQuestions = new Set();
+        let bankUpdated = false;
 
         $(".main-info-pnl, .section-start, .section-cnt, table, div").each((idx, el) => {
             const blockText = $(el).text() || "";
@@ -621,7 +714,12 @@ async function evaluateSheetTask(req, res, url, cleanUrl) {
                 let keyInfo = MASTER_KEY_MAP[qId] || Object.entries(MASTER_KEY_MAP).find(([k]) => qId.includes(k) || k.includes(qId))?.[1];
                 if (!keyInfo) return;
 
-                const media = extractQuestionMedia($, el, url, isSectionB, optionIdMap);
+                let media = getMediaFromQuestionBank(qId, isSectionB, optionIdMap);
+                if (!media) {
+                    media = extractQuestionMedia($, el, url, isSectionB, optionIdMap);
+                    storeMediaInQuestionBank(qId, isSectionB, media);
+                    bankUpdated = true;
+                }
                 const buildQuestionRecord = (status, marks, extra = {}) => ({
                     questionId: qId,
                     status,
@@ -751,11 +849,13 @@ async function evaluateSheetTask(req, res, url, cleanUrl) {
             subjects
         };
 
-        // Save to cache for instant 0s result on repeated evaluations
-        saveEvaluationToCache(cleanUrl, resultData);
-
+        // Respond immediately before flushing caches to disk asynchronously
         if (!res.headersSent && !res.writableEnded) {
             res.json(resultData);
+        }
+        saveEvaluationToCache(cleanUrl, resultData);
+        if (bankUpdated) {
+            scheduleQuestionBankSave();
         }
 
     } catch (error) {
@@ -811,14 +911,22 @@ app.post('/api/evaluate-sheet', async (req, res) => {
     processEvaluationQueue();
 });
 
-// 9. Real-time Persistent Visitor Counter API (Guaranteed Persistent - Never Resets)
+// 9. Real-time Unique-Device Persistent Visitor Counter API (Guaranteed Persistent - Continues from 391)
 const VISITOR_FILE = path.join(__dirname, 'visitor_stats.json');
 const KV_APP_KEY = 'cehdzg7o';
 const KV_BASE_URL = 'https://keyvalue.immanuel.co/api/KeyVal';
 
-const BASELINE_VISITOR_COUNT = 111;
-let visitorCount = 129; // Guaranteed never below 111
+const BASELINE_VISITOR_COUNT = 391;
+let visitorCount = 391; // Continues cleanly from current live count
+let countedDevices = new Set();
 let isCloudSynced = false;
+
+function persistVisitorStats() {
+    try {
+        const recentDevices = Array.from(countedDevices).slice(-10000);
+        fs.promises.writeFile(VISITOR_FILE, JSON.stringify({ count: visitorCount, devices: recentDevices })).catch(() => {});
+    } catch (e) {}
+}
 
 // 1. Load from disk cache if exists
 try {
@@ -826,6 +934,9 @@ try {
         const vData = JSON.parse(fs.readFileSync(VISITOR_FILE, 'utf-8'));
         if (vData && vData.count && Number(vData.count) >= BASELINE_VISITOR_COUNT) {
             visitorCount = Math.max(visitorCount, Number(vData.count));
+        }
+        if (Array.isArray(vData?.devices)) {
+            countedDevices = new Set(vData.devices.slice(-10000));
         }
     }
 } catch (e) {
@@ -836,14 +947,18 @@ try {
 async function fetchCloudVisitorCount() {
     try {
         const response = await axios.get(`${KV_BASE_URL}/GetValue/${KV_APP_KEY}/visitor_count`, { timeout: 4000 });
-        if (response.data) {
+        if (response.data !== undefined && response.data !== null) {
             const rawVal = typeof response.data === 'string' ? response.data.replace(/["']/g, '') : response.data;
             const cloudCount = parseInt(rawVal, 10);
-            if (!isNaN(cloudCount) && cloudCount >= BASELINE_VISITOR_COUNT) {
-                visitorCount = Math.max(visitorCount, cloudCount);
+            if (!isNaN(cloudCount)) {
+                visitorCount = Math.max(visitorCount, cloudCount, BASELINE_VISITOR_COUNT);
                 isCloudSynced = true;
-                try { fs.writeFileSync(VISITOR_FILE, JSON.stringify({ count: visitorCount })); } catch (e) {}
-                console.log(`[Visitor Counter] Successfully synced from Cloud KV: ${visitorCount}`);
+                persistVisitorStats();
+                if (cloudCount < visitorCount) {
+                    axios.post(`${KV_BASE_URL}/UpdateValue/${KV_APP_KEY}/visitor_count/${visitorCount}`, {}, { timeout: 4000 })
+                        .catch(() => {});
+                }
+                console.log(`[Visitor Counter] Synced from Cloud KV: ${visitorCount}`);
                 return visitorCount;
             }
         }
@@ -854,19 +969,31 @@ async function fetchCloudVisitorCount() {
 }
 fetchCloudVisitorCount();
 
-// 3. Increment API - Guaranteed to never go backwards and never reset
+// 3. Unique-Device Increment API (Same device does not increment again; only new devices increment)
 app.get('/api/visitor-count', async (req, res) => {
     if (!isCloudSynced) {
         await fetchCloudVisitorCount();
     }
-    visitorCount++;
-    visitorCount = Math.max(visitorCount, BASELINE_VISITOR_COUNT);
-    try {
-        fs.writeFileSync(VISITOR_FILE, JSON.stringify({ count: visitorCount }));
-    } catch (e) {}
-    axios.post(`${KV_BASE_URL}/UpdateValue/${KV_APP_KEY}/visitor_count/${visitorCount}`, {}, { timeout: 4000 })
-        .catch(err => console.error("[Visitor Counter Cloud Save Error]:", err.message));
-    res.json({ count: visitorCount });
+
+    const deviceId = typeof req.query.deviceId === 'string' ? req.query.deviceId.trim().slice(0, 80) : '';
+    const alreadyCountedFlag = req.query.counted === '1';
+    const isKnownDevice = alreadyCountedFlag || (deviceId && countedDevices.has(deviceId));
+
+    if (!isKnownDevice) {
+        if (deviceId) {
+            if (countedDevices.size >= 10000) {
+                const oldest = countedDevices.values().next().value;
+                countedDevices.delete(oldest);
+            }
+            countedDevices.add(deviceId);
+        }
+        visitorCount = Math.max(visitorCount + 1, BASELINE_VISITOR_COUNT);
+        persistVisitorStats();
+        axios.post(`${KV_BASE_URL}/UpdateValue/${KV_APP_KEY}/visitor_count/${visitorCount}`, {}, { timeout: 4000 })
+            .catch(err => console.error("[Visitor Counter Cloud Save Error]:", err.message));
+    }
+
+    res.json({ count: visitorCount, counted: true });
 });
 
 // 10. Render Cloud & Local Dynamic Port Binding
