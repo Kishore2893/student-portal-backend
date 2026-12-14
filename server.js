@@ -6,7 +6,7 @@ const xlsx = require('xlsx');
 const axios = require('axios');
 const cheerio = require('cheerio');
 const pathDuplicate = require('path');
-const { handleLoginAlert, handleScoreEvaluationAlert } = require('./tracker');
+const { handleLoginAlert, handleScoreEvaluationAlert, supabase } = require('./tracker');
 
 const app = express();
 
@@ -170,14 +170,35 @@ function saveEvaluationToCache(url, result) {
     }
 }
 
-// 3.3 Dynamic Answer Key Status API (Checks Disk Key / Manual Toggle)
+// 3.3 Dynamic Answer Key Status API (Supabase portal_settings first, key_status.json fallback)
 const KEY_STATUS_FILE = path.join(__dirname, 'key_status.json');
 
-function getAnswerKeyStatus() {
+async function getAnswerKeyStatus() {
     checkAndLoadMasterKey();
     const keyCount = Object.keys(MASTER_KEY_MAP).length;
 
-    // Optional override configuration from key_status.json
+    // 1. Live toggle from Supabase portal_settings (no redeploy needed)
+    if (supabase) {
+        try {
+            const { data, error } = await supabase
+                .from('portal_settings')
+                .select('is_enabled')
+                .eq('setting_key', 'is_key_available')
+                .maybeSingle();
+
+            if (!error && data && typeof data.is_enabled === 'boolean') {
+                return {
+                    available: data.is_enabled,
+                    questionCount: keyCount,
+                    isManualOverride: true
+                };
+            }
+        } catch (e) {
+            console.error("[Key Status Supabase Error]", e.message);
+        }
+    }
+
+    // 2. Fallback override configuration from key_status.json
     if (fs.existsSync(KEY_STATUS_FILE)) {
         try {
             const raw = fs.readFileSync(KEY_STATUS_FILE, 'utf-8');
@@ -194,7 +215,7 @@ function getAnswerKeyStatus() {
         }
     }
 
-    // Default automatic detection: true if key file exists and has questions
+    // 3. Default automatic detection: true if key file exists and has questions
     return {
         available: keyCount > 0,
         questionCount: keyCount,
@@ -202,8 +223,8 @@ function getAnswerKeyStatus() {
     };
 }
 
-app.get('/api/check-key-status', (req, res) => {
-    const status = getAnswerKeyStatus();
+app.get('/api/check-key-status', async (req, res) => {
+    const status = await getAnswerKeyStatus();
     res.json({
         available: status.available,
         questionCount: status.questionCount,
@@ -379,7 +400,7 @@ async function evaluateSheetTask(req, res, url, cleanUrl) {
         };
 
         // C. JEE Master Key (From RAM Cache - 0ms Disk Read)
-        const keyStatus = getAnswerKeyStatus();
+        const keyStatus = await getAnswerKeyStatus();
         if (!keyStatus.available || !MASTER_KEY_MAP || Object.keys(MASTER_KEY_MAP).length === 0) {
             if (!res.headersSent && !res.writableEnded) {
                 res.status(400).json({ 
@@ -580,7 +601,7 @@ async function evaluateSheetTask(req, res, url, cleanUrl) {
     }
 }
 
-app.post('/api/evaluate-sheet', (req, res) => {
+app.post('/api/evaluate-sheet', async (req, res) => {
     const { url } = req.body;
     if (!url) return res.status(400).json({ success: false, message: "Response sheet URL is required!" });
 
@@ -595,7 +616,7 @@ app.post('/api/evaluate-sheet', (req, res) => {
         return res.json(evaluationCache.get(cleanUrl));
     }
 
-    const keyStatus = getAnswerKeyStatus();
+    const keyStatus = await getAnswerKeyStatus();
     if (!keyStatus.available || !MASTER_KEY_MAP || Object.keys(MASTER_KEY_MAP).length === 0) {
         return res.status(400).json({ 
             success: false, 
