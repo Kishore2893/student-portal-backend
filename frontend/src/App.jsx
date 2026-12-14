@@ -547,8 +547,8 @@ const renderExamIcon = (exam, isActive) => {
   }
 };
 
-// 📅 Last Updated Date: Updated only when website code is modified
-const autoBuildDate = "10-Dec-2026";
+// 📅 Last Updated Date: Automatically stamped at build time (when website code is deployed)
+const autoBuildDate = import.meta.env.VITE_BUILD_DATE || "14-Dec-2026";
 
 function App() {
   const [admissionNumber, setAdmissionNumber] = useState('');
