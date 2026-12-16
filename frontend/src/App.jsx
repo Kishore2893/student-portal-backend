@@ -2626,8 +2626,8 @@ function App() {
         .evaluator-step-tile {
           background: rgba(255, 255, 255, 0.10);
           border: 1px solid rgba(191, 219, 254, 0.28);
-          border-radius: 12px;
-          padding: 13px 10px;
+          border-radius: 11px;
+          padding: 10px 8px;
           display: flex;
           flex-direction: column;
           align-items: center;
@@ -2643,8 +2643,9 @@ function App() {
         }
         @media (max-width: 768px) {
           .evaluator-card { flex-direction: column; }
-          .evaluator-left { border-right: none; border-bottom: 1px solid rgba(59, 130, 246, 0.25); padding: 24px 20px !important; }
-          .evaluator-right { padding: 24px 20px !important; }
+          .evaluator-left { border-right: none; border-bottom: 1px solid rgba(59, 130, 246, 0.25); padding: 20px 18px !important; }
+          .evaluator-right { padding: 18px 18px !important; }
+          .evaluator-subtitle { white-space: normal !important; }
           .evaluator-steps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
           .evaluator-actions-row { flex-direction: column; align-items: stretch !important; }
           .login-btn-top { position: relative; right: auto; top: auto; transform: none; margin: 15px auto 0 auto; display: flex; justify-content: center; width: max-content; }
@@ -2713,15 +2714,15 @@ function App() {
               <div
                 className="evaluator-left"
                 style={{
-                  flex: '1.08',
+                  flex: '1.12',
                   position: 'relative',
                   overflow: 'hidden',
                   background: 'linear-gradient(135deg, #0b2470 0%, #1542b8 48%, #2563eb 100%)',
                   color: '#ffffff',
-                  padding: '30px 32px',
+                  padding: '20px 26px',
                   display: 'flex',
                   flexDirection: 'column',
-                  justifyContent: 'space-between',
+                  justifyContent: 'center',
                   alignItems: 'flex-start',
                   textAlign: 'left'
                 }}
@@ -2729,7 +2730,7 @@ function App() {
                 {/* Flowing Network Wave Lines & Glowing Node Dots SVG */}
                 <svg
                   aria-hidden="true"
-                  viewBox="0 0 600 360"
+                  viewBox="0 0 600 320"
                   preserveAspectRatio="none"
                   style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 0 }}
                 >
@@ -2740,38 +2741,34 @@ function App() {
                     </radialGradient>
                   </defs>
                   {/* Layered curved wave mesh lines */}
-                  <path d="M -20 265 C 120 330, 260 285, 380 185 S 520 85, 620 110" fill="none" stroke="rgba(147, 197, 253, 0.22)" strokeWidth="1.4" />
-                  <path d="M -20 245 C 130 315, 275 270, 395 170 S 530 72, 620 96" fill="none" stroke="rgba(147, 197, 253, 0.16)" strokeWidth="1.2" />
-                  <path d="M -20 285 C 110 345, 245 300, 365 200 S 510 100, 620 124" fill="none" stroke="rgba(96, 165, 250, 0.16)" strokeWidth="1.2" />
-                  <path d="M -20 305 C 100 355, 235 315, 355 215 S 500 115, 620 138" fill="none" stroke="rgba(191, 219, 254, 0.12)" strokeWidth="1.1" />
-                  <path d="M -10 175 C 110 215, 210 245, 335 205 S 490 135, 620 210" fill="none" stroke="rgba(147, 197, 253, 0.14)" strokeWidth="1.1" />
-                  <path d="M -10 195 C 120 235, 225 262, 350 220 S 500 152, 620 228" fill="none" stroke="rgba(96, 165, 250, 0.12)" strokeWidth="1" />
-                  <path d="M -10 215 C 130 252, 240 278, 365 235 S 510 168, 620 245" fill="none" stroke="rgba(191, 219, 254, 0.10)" strokeWidth="1" />
-                  <path d="M 180 370 C 260 280, 350 220, 445 190 S 565 180, 620 265" fill="none" stroke="rgba(147, 197, 253, 0.15)" strokeWidth="1.2" />
+                  <path d="M -20 235 C 120 295, 260 250, 380 165 S 520 75, 620 98" fill="none" stroke="rgba(147, 197, 253, 0.22)" strokeWidth="1.4" />
+                  <path d="M -20 215 C 130 280, 275 235, 395 150 S 530 62, 620 84" fill="none" stroke="rgba(147, 197, 253, 0.16)" strokeWidth="1.2" />
+                  <path d="M -20 255 C 110 310, 245 265, 365 180 S 510 90, 620 112" fill="none" stroke="rgba(96, 165, 250, 0.16)" strokeWidth="1.2" />
+                  <path d="M -10 155 C 110 190, 210 218, 335 182 S 490 120, 620 186" fill="none" stroke="rgba(147, 197, 253, 0.14)" strokeWidth="1.1" />
+                  <path d="M -10 175 C 120 210, 225 234, 350 196 S 500 136, 620 202" fill="none" stroke="rgba(96, 165, 250, 0.12)" strokeWidth="1" />
+                  <path d="M 180 330 C 260 250, 350 195, 445 168 S 565 160, 620 235" fill="none" stroke="rgba(147, 197, 253, 0.15)" strokeWidth="1.2" />
                   {/* Diagonal network links */}
-                  <line x1="340" y1="168" x2="438" y2="215" stroke="rgba(147, 197, 253, 0.18)" strokeWidth="1" />
-                  <line x1="438" y1="215" x2="518" y2="176" stroke="rgba(147, 197, 253, 0.18)" strokeWidth="1" />
+                  <line x1="340" y1="150" x2="438" y2="192" stroke="rgba(147, 197, 253, 0.18)" strokeWidth="1" />
+                  <line x1="438" y1="192" x2="518" y2="156" stroke="rgba(147, 197, 253, 0.18)" strokeWidth="1" />
                   {/* Glowing node halos & bright core dots */}
-                  <circle cx="340" cy="168" r="14" fill="url(#evalNodeGlow)" />
-                  <circle cx="340" cy="168" r="3.8" fill="rgba(191, 219, 254, 0.72)" />
-                  <circle cx="438" cy="215" r="12" fill="url(#evalNodeGlow)" />
-                  <circle cx="438" cy="215" r="3.4" fill="rgba(147, 197, 253, 0.65)" />
-                  <circle cx="518" cy="176" r="15" fill="url(#evalNodeGlow)" />
-                  <circle cx="518" cy="176" r="4" fill="rgba(191, 219, 254, 0.72)" />
-                  <circle cx="76" cy="322" r="12" fill="url(#evalNodeGlow)" />
-                  <circle cx="76" cy="322" r="3.2" fill="rgba(147, 197, 253, 0.55)" />
+                  <circle cx="340" cy="150" r="14" fill="url(#evalNodeGlow)" />
+                  <circle cx="340" cy="150" r="3.8" fill="rgba(191, 219, 254, 0.72)" />
+                  <circle cx="438" cy="192" r="12" fill="url(#evalNodeGlow)" />
+                  <circle cx="438" cy="192" r="3.4" fill="rgba(147, 197, 253, 0.65)" />
+                  <circle cx="518" cy="156" r="15" fill="url(#evalNodeGlow)" />
+                  <circle cx="518" cy="156" r="4" fill="rgba(191, 219, 254, 0.72)" />
                 </svg>
 
                 <div style={{ position: 'relative', zIndex: 1, width: '100%' }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', backgroundColor: '#fde047', color: '#0f172a', fontSize: '11px', fontWeight: '800', padding: '5px 12px', borderRadius: '9999px', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '14px', boxShadow: '0 4px 12px rgba(250, 204, 21, 0.25)' }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', backgroundColor: '#fde047', color: '#0f172a', fontSize: '10.5px', fontWeight: '800', padding: '4px 11px', borderRadius: '9999px', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '9px', boxShadow: '0 4px 12px rgba(250, 204, 21, 0.25)' }}>
                     ⚡ REAL-TIME EVALUATOR
                   </div>
 
-                  <h3 style={{ margin: 0, fontSize: '27px', fontWeight: '800', letterSpacing: '-0.4px', lineHeight: '1.18', color: '#ffffff' }}>
+                  <h3 style={{ margin: 0, fontSize: '25px', fontWeight: '800', letterSpacing: '-0.4px', lineHeight: '1.15', color: '#ffffff' }}>
                     JEE Main 2027 Score Calculator
                   </h3>
 
-                  <p style={{ margin: '10px 0 20px 0', fontSize: '13.5px', color: '#dbeafe', lineHeight: '1.55', maxWidth: '470px' }}>
+                  <p className="evaluator-subtitle" style={{ margin: '7px 0 14px 0', fontSize: '12.5px', color: '#dbeafe', lineHeight: '1.4', whiteSpace: 'nowrap' }}>
                     Check your Subject-wise &amp; Total Marks instantly based on the official NTA Answer Key.
                   </p>
 
@@ -2781,49 +2778,49 @@ function App() {
                     style={{
                       display: 'grid',
                       gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                      gap: '12px',
+                      gap: '10px',
                       width: '100%',
-                      marginBottom: '18px'
+                      marginBottom: '12px'
                     }}
                   >
                     <div className="evaluator-step-tile">
-                      <div style={{ width: '32px', height: '32px', borderRadius: '9px', background: 'rgba(255,255,255,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '8px' }}>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                      <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'rgba(255,255,255,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '6px' }}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                           <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                           <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                         </svg>
                       </div>
-                      <div style={{ fontSize: '13px', fontWeight: '800', color: '#ffffff', lineHeight: '1.2' }}>Copy URL</div>
-                      <div style={{ fontSize: '11px', color: '#bfdbfe', marginTop: '3px', fontWeight: '500' }}>from NTA site</div>
+                      <div style={{ fontSize: '12.5px', fontWeight: '800', color: '#ffffff', lineHeight: '1.2' }}>Copy URL</div>
+                      <div style={{ fontSize: '10.5px', color: '#bfdbfe', marginTop: '2px', fontWeight: '500' }}>from NTA site</div>
                     </div>
 
                     <div className="evaluator-step-tile">
-                      <div style={{ width: '32px', height: '32px', borderRadius: '9px', background: 'rgba(255,255,255,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '8px' }}>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                      <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'rgba(255,255,255,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '6px' }}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
                           <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
                         </svg>
                       </div>
-                      <div style={{ fontSize: '13px', fontWeight: '800', color: '#ffffff', lineHeight: '1.2' }}>Paste Link</div>
-                      <div style={{ fontSize: '11px', color: '#bfdbfe', marginTop: '3px', fontWeight: '500' }}>instant processing</div>
+                      <div style={{ fontSize: '12.5px', fontWeight: '800', color: '#ffffff', lineHeight: '1.2' }}>Paste Link</div>
+                      <div style={{ fontSize: '10.5px', color: '#bfdbfe', marginTop: '2px', fontWeight: '500' }}>instant processing</div>
                     </div>
 
                     <div className="evaluator-step-tile">
-                      <div style={{ width: '32px', height: '32px', borderRadius: '9px', background: 'rgba(255,255,255,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '8px' }}>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                      <div style={{ width: '28px', height: '28px', borderRadius: '8px', background: 'rgba(255,255,255,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '6px' }}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
                           <line x1="18" y1="20" x2="18" y2="10"></line>
                           <line x1="12" y1="20" x2="12" y2="4"></line>
                           <line x1="6" y1="20" x2="6" y2="14"></line>
                         </svg>
                       </div>
-                      <div style={{ fontSize: '13px', fontWeight: '800', color: '#ffffff', lineHeight: '1.2' }}>Get Score</div>
-                      <div style={{ fontSize: '11px', color: '#bfdbfe', marginTop: '3px', fontWeight: '500' }}>Subject-wise breakdown</div>
+                      <div style={{ fontSize: '12.5px', fontWeight: '800', color: '#ffffff', lineHeight: '1.2' }}>Get Score</div>
+                      <div style={{ fontSize: '10.5px', color: '#bfdbfe', marginTop: '2px', fontWeight: '500' }}>Subject-wise breakdown</div>
                     </div>
                   </div>
 
                   {/* Bottom Lock Trust Pill */}
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '7px 14px', borderRadius: '10px', background: 'rgba(255, 255, 255, 0.10)', border: '1px solid rgba(191, 219, 254, 0.25)', fontSize: '12px', fontWeight: '600', color: '#e0f2fe', backdropFilter: 'blur(6px)' }}>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#bfdbfe" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', padding: '6px 12px', borderRadius: '9px', background: 'rgba(255, 255, 255, 0.10)', border: '1px solid rgba(191, 219, 254, 0.25)', fontSize: '11.5px', fontWeight: '600', color: '#e0f2fe', backdropFilter: 'blur(6px)' }}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#bfdbfe" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                       <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                       <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                     </svg>
@@ -2833,9 +2830,9 @@ function App() {
               </div>
 
               {/* Right Clean White Card */}
-              <div className="evaluator-right" style={{ flex: '1', padding: '28px 30px', display: 'flex', flexDirection: 'column', justifyContent: 'center', backgroundColor: '#ffffff' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '12px', flexWrap: 'wrap' }}>
-                  <label style={{ fontWeight: '800', color: '#0f172a', fontSize: '15.5px', letterSpacing: '-0.2px' }}>
+              <div className="evaluator-right" style={{ flex: '0.96', padding: '18px 26px', display: 'flex', flexDirection: 'column', justifyContent: 'center', backgroundColor: '#ffffff' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '8px', flexWrap: 'wrap' }}>
+                  <label style={{ fontWeight: '800', color: '#0f172a', fontSize: '15px', letterSpacing: '-0.2px' }}>
                     Enter Candidate Response Sheet URL
                   </label>
                   <button
@@ -2846,7 +2843,7 @@ function App() {
                       border: 'none',
                       padding: '4px 6px',
                       color: '#1d4ed8',
-                      fontSize: '12.5px',
+                      fontSize: '12px',
                       fontWeight: '700',
                       cursor: 'pointer',
                       display: 'inline-flex',
@@ -2855,7 +2852,7 @@ function App() {
                       borderRadius: '6px'
                     }}
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                       <polyline points="14 2 14 8 20 8"></polyline>
                       <line x1="16" y1="13" x2="8" y2="13"></line>
@@ -2872,15 +2869,15 @@ function App() {
                     display: 'flex',
                     alignItems: 'center',
                     gap: '10px',
-                    padding: '6px 6px 6px 14px',
-                    borderRadius: '12px',
+                    padding: '5px 5px 5px 13px',
+                    borderRadius: '11px',
                     border: isKeyAvailable ? '2px solid #3b82f6' : '2px solid #cbd5e1',
                     backgroundColor: isKeyAvailable ? '#ffffff' : '#f8fafc',
                     boxShadow: isKeyAvailable ? '0 0 0 3px rgba(59, 130, 246, 0.14)' : 'none',
                     transition: 'all 0.2s ease'
                   }}
                 >
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={isKeyAvailable ? '#2563eb' : '#94a3b8'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={isKeyAvailable ? '#2563eb' : '#94a3b8'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
                     <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
                     <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
                   </svg>
@@ -2897,10 +2894,10 @@ function App() {
                       border: 'none',
                       outline: 'none',
                       backgroundColor: 'transparent',
-                      fontSize: '13.5px',
+                      fontSize: '13px',
                       color: isKeyAvailable ? '#0f172a' : '#64748b',
                       cursor: !isKeyAvailable ? 'not-allowed' : 'text',
-                      padding: '8px 2px',
+                      padding: '6px 2px',
                       fontWeight: '500'
                     }}
                   />
@@ -2912,18 +2909,18 @@ function App() {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '5px',
-                      padding: '8px 12px',
-                      borderRadius: '9px',
+                      padding: '7px 11px',
+                      borderRadius: '8px',
                       border: '1px solid #cbd5e1',
                       backgroundColor: '#ffffff',
                       color: '#0f172a',
-                      fontSize: '12.5px',
+                      fontSize: '12px',
                       fontWeight: '700',
                       cursor: 'pointer',
                       boxShadow: '0 2px 6px rgba(15, 23, 42, 0.06)'
                     }}
                   >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
                       <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
                     </svg>
@@ -2931,28 +2928,28 @@ function App() {
                   </button>
                 </div>
 
-                <div style={{ marginTop: '8px', marginBottom: '16px', fontSize: '12px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <div style={{ marginTop: '6px', marginBottom: '11px', fontSize: '11.5px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '5px' }}>
                   <span>💡</span>
                   <span>Note: Enter the complete URL from the official NTA candidate response page.</span>
                 </div>
 
                 {evaluatorError && (
-                  <div style={{ marginBottom: '14px', padding: '10px 14px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '9px', color: '#dc2626', fontSize: '12.5px', fontWeight: '600' }}>
+                  <div style={{ marginBottom: '10px', padding: '8px 12px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '9px', color: '#dc2626', fontSize: '12px', fontWeight: '600' }}>
                     ⚠️ {evaluatorError}
                   </div>
                 )}
 
                 {/* Calculate Score + Try Sample Response Sheet Row */}
-                <div className="evaluator-actions-row" style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', marginBottom: '16px' }}>
+                <div className="evaluator-actions-row" style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', marginBottom: '11px' }}>
                   <button
                     type="button"
                     onClick={handleEvaluate}
                     disabled={!isKeyAvailable || evaluatorLoading}
                     style={{
-                      padding: '11px 22px',
-                      borderRadius: '11px',
+                      padding: '10px 20px',
+                      borderRadius: '10px',
                       border: 'none',
-                      fontSize: '14px',
+                      fontSize: '13.5px',
                       fontWeight: '800',
                       color: '#ffffff',
                       display: 'inline-flex',
@@ -2963,7 +2960,7 @@ function App() {
                       background: !isKeyAvailable
                         ? 'linear-gradient(135deg, #94a3b8, #64748b)'
                         : 'linear-gradient(135deg, #1d4ed8, #2563eb)',
-                      boxShadow: !isKeyAvailable ? 'none' : '0 6px 18px rgba(37, 99, 235, 0.32)',
+                      boxShadow: !isKeyAvailable ? 'none' : '0 6px 16px rgba(37, 99, 235, 0.30)',
                       opacity: evaluatorLoading ? 0.7 : 1,
                       transition: 'all 0.2s ease'
                     }}
@@ -2975,7 +2972,7 @@ function App() {
                     ) : (
                       <>
                         <span>Calculate Score</span>
-                        <span style={{ fontSize: '16px', lineHeight: 1 }}>→</span>
+                        <span style={{ fontSize: '15px', lineHeight: 1 }}>→</span>
                       </>
                     )}
                   </button>
@@ -2986,9 +2983,9 @@ function App() {
                     style={{
                       background: 'transparent',
                       border: 'none',
-                      padding: '8px 6px',
+                      padding: '6px 6px',
                       color: '#1e3a8a',
-                      fontSize: '13.5px',
+                      fontSize: '13px',
                       fontWeight: '700',
                       cursor: 'pointer',
                       display: 'inline-flex',
@@ -3003,19 +3000,19 @@ function App() {
 
                 {/* Live / Awaiting Official NTA Answer Key Strip */}
                 {isKeyAvailable ? (
-                  <div style={{ padding: '10px 14px', borderRadius: '10px', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534', fontSize: '12.5px', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '7px', textAlign: 'center', marginBottom: '10px' }}>
+                  <div style={{ padding: '8px 12px', borderRadius: '9px', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534', fontSize: '12px', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '7px', textAlign: 'center', marginBottom: '8px' }}>
                     <span>✅</span>
                     <span>Official NTA Answer Key (Session 1) is Live • Ready for instant evaluation</span>
                   </div>
                 ) : (
-                  <div style={{ padding: '10px 14px', borderRadius: '10px', backgroundColor: '#fefce8', border: '1px solid #fde68a', color: '#854d0e', fontSize: '12.5px', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '7px', textAlign: 'center', marginBottom: '10px' }}>
+                  <div style={{ padding: '8px 12px', borderRadius: '9px', backgroundColor: '#fefce8', border: '1px solid #fde68a', color: '#854d0e', fontSize: '12px', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '7px', textAlign: 'center', marginBottom: '8px' }}>
                     <span>⏳</span>
                     <span>Awaiting Official NTA Answer Key (Session 1) • Check back when live</span>
                   </div>
                 )}
 
                 {/* Bottom Trust Strip */}
-                <div style={{ padding: '8px 12px', borderRadius: '9px', backgroundColor: '#f1f5f9', border: '1px solid #e2e8f0', color: '#475569', fontSize: '11.5px', fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <div style={{ padding: '7px 12px', borderRadius: '9px', backgroundColor: '#f1f5f9', border: '1px solid #e2e8f0', color: '#475569', fontSize: '11.5px', fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', flexWrap: 'wrap' }}>
                   <SecureShieldIcon size={15} />
                   <span>100% Secure &nbsp;•&nbsp; Official NTA Format &nbsp;•&nbsp; Subject-wise Breakdown</span>
                 </div>
