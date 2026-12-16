@@ -560,6 +560,12 @@ const QuestionPaperTab = ({
 };
 
 const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onClose, onSelectIdx, viewerTheme = 'dark', setViewerTheme }) => {
+  const [zoomedImgUrl, setZoomedImgUrl] = useState(null);
+
+  useEffect(() => {
+    setZoomedImgUrl(null);
+  }, [selectedIdx]);
+
   useEffect(() => {
     if (selectedIdx === null || selectedIdx === undefined) return;
     const prevBodyOverflow = document.body.style.overflow;
@@ -567,9 +573,17 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
     document.body.style.overflow = 'hidden';
     document.documentElement.style.overflow = 'hidden';
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-      else if (e.key === 'ArrowLeft' && selectedIdx > 0) onSelectIdx(selectedIdx - 1);
-      else if (e.key === 'ArrowRight' && selectedIdx < filteredQuestions.length - 1) onSelectIdx(selectedIdx + 1);
+      if (e.key === 'Escape') {
+        if (zoomedImgUrl) {
+          setZoomedImgUrl(null);
+        } else {
+          onClose();
+        }
+      } else if (!zoomedImgUrl && e.key === 'ArrowLeft' && selectedIdx > 0) {
+        onSelectIdx(selectedIdx - 1);
+      } else if (!zoomedImgUrl && e.key === 'ArrowRight' && selectedIdx < filteredQuestions.length - 1) {
+        onSelectIdx(selectedIdx + 1);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
@@ -577,7 +591,7 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
       document.body.style.overflow = prevBodyOverflow;
       document.documentElement.style.overflow = prevHtmlOverflow;
     };
-  }, [selectedIdx, filteredQuestions.length, onClose, onSelectIdx]);
+  }, [selectedIdx, filteredQuestions.length, onClose, onSelectIdx, zoomedImgUrl]);
 
   if (selectedIdx === null || selectedIdx === undefined) return null;
   const q = filteredQuestions[selectedIdx];
@@ -679,24 +693,44 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
         <div style={{ padding: '12px 16px', overflowY: 'auto', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '10px' }}>
           {/* Question Stem + Status/Marks Row */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'stretch' }}>
-            <div style={{ flex: '1 1 480px', backgroundColor: '#ffffff', borderRadius: '10px', padding: '10px 12px', border: '1px solid #cbd5e1', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: '6px', minHeight: '72px' }}>
+            <div style={{ flex: '1 1 480px', backgroundColor: '#ffffff', borderRadius: '10px', padding: '10px 12px 26px', border: '1px solid #cbd5e1', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: '6px', minHeight: '72px', position: 'relative' }}>
               {Array.isArray(q.questionImgs) && q.questionImgs.length > 0 ? (
-                q.questionImgs.map((imgUrl, i) => (
-                  <img
-                    key={i}
-                    src={imgUrl}
-                    alt={`Question ${q.questionId} part ${i + 1}`}
-                    referrerPolicy="no-referrer"
-                    style={{ maxWidth: '100%', maxHeight: q.questionImgs.length > 1 ? '18vh' : '30vh', width: 'auto', objectFit: 'contain', display: 'block' }}
-                  />
-                ))
+                <>
+                  {q.questionImgs.map((imgUrl, i) => (
+                    <img
+                      key={i}
+                      src={imgUrl}
+                      alt={`Question ${q.questionId} part ${i + 1}`}
+                      referrerPolicy="no-referrer"
+                      onClick={() => setZoomedImgUrl(imgUrl)}
+                      title="Click to zoom question image"
+                      style={{ maxWidth: '100%', maxHeight: q.questionImgs.length > 1 ? '18vh' : '30vh', width: 'auto', objectFit: 'contain', display: 'block', cursor: 'zoom-in' }}
+                    />
+                  ))}
+                  <span
+                    onClick={() => setZoomedImgUrl(q.questionImgs[0])}
+                    style={{ position: 'absolute', right: '8px', bottom: '5px', fontSize: '10.5px', fontWeight: '700', color: '#1d4ed8', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', padding: '2px 8px', borderRadius: '999px', cursor: 'zoom-in', userSelect: 'none' }}
+                  >
+                    🔍 Click image to zoom
+                  </span>
+                </>
               ) : q.questionImg ? (
-                <img
-                  src={q.questionImg}
-                  alt={`Question ${q.questionId}`}
-                  referrerPolicy="no-referrer"
-                  style={{ maxWidth: '100%', maxHeight: '30vh', width: 'auto', objectFit: 'contain', display: 'block' }}
-                />
+                <>
+                  <img
+                    src={q.questionImg}
+                    alt={`Question ${q.questionId}`}
+                    referrerPolicy="no-referrer"
+                    onClick={() => setZoomedImgUrl(q.questionImg)}
+                    title="Click to zoom question image"
+                    style={{ maxWidth: '100%', maxHeight: '30vh', width: 'auto', objectFit: 'contain', display: 'block', cursor: 'zoom-in' }}
+                  />
+                  <span
+                    onClick={() => setZoomedImgUrl(q.questionImg)}
+                    style={{ position: 'absolute', right: '8px', bottom: '5px', fontSize: '10.5px', fontWeight: '700', color: '#1d4ed8', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', padding: '2px 8px', borderRadius: '999px', cursor: 'zoom-in', userSelect: 'none' }}
+                  >
+                    🔍 Click image to zoom
+                  </span>
+                </>
               ) : q.questionText ? (
                 <div style={{ color: '#0f172a', fontSize: '13.5px', fontWeight: '600', textAlign: 'left', width: '100%', lineHeight: 1.4 }}>{q.questionText}</div>
               ) : (
@@ -876,110 +910,353 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
           </div>
         </div>
       </div>
+
+      {/* Clear Full-Screen Single Question Image Zoom Lightbox */}
+      {zoomedImgUrl && (
+        <div
+          onClick={(e) => { e.stopPropagation(); setZoomedImgUrl(null); }}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(2, 6, 23, 0.92)',
+            backdropFilter: 'blur(8px)',
+            zIndex: 1000100,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '18px',
+            boxSizing: 'border-box'
+          }}
+        >
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); setZoomedImgUrl(null); }}
+            style={{
+              position: 'fixed',
+              top: '16px',
+              right: '20px',
+              backgroundColor: '#ffffff',
+              color: '#0f172a',
+              border: 'none',
+              padding: '8px 14px',
+              borderRadius: '999px',
+              fontSize: '13px',
+              fontWeight: '800',
+              cursor: 'pointer',
+              boxShadow: '0 6px 20px rgba(0, 0, 0, 0.45)',
+              zIndex: 1000101
+            }}
+          >
+            ✕ Close Zoom
+          </button>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '14px',
+              padding: '18px',
+              maxWidth: '94vw',
+              maxHeight: '88vh',
+              overflow: 'auto',
+              boxShadow: '0 25px 60px rgba(0, 0, 0, 0.7)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+          >
+            <img
+              src={zoomedImgUrl}
+              alt={`Zoomed Question ${q.questionId}`}
+              referrerPolicy="no-referrer"
+              style={{ maxWidth: '88vw', maxHeight: '82vh', width: 'auto', height: 'auto', objectFit: 'contain', display: 'block' }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
-const AutoPopup = () => {
-  const [isOpen, setIsOpen] = useState(false);
-
+const HowToGetUrlModal = ({ isOpen, onClose, onGotItPaste }) => {
   useEffect(() => {
-    setIsOpen(true);
-  }, []);
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
   return (
-    <>
-      <style>{`
-        .popup-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.7); z-index: 999999; justify-content: center; align-items: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; font-family: 'Segoe UI', system-ui, sans-serif; padding: 20px 15px; box-sizing: border-box; backdrop-filter: blur(5px); }
-        .popup-overlay.active { display: flex; }
-        .popup-container-box { margin: auto; background: linear-gradient(135deg, #e0e7ff 0%, #ede9fe 100%); padding: 20px; border-radius: 12px; width: 100%; max-width: 950px; position: relative; box-sizing: border-box; }
-        .popup-content-box { background: #ffffff; border-radius: 20px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.15); }
-        .popup-header-box { position: relative; background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); padding: 20px 30px; text-align: center; }
-        .popup-close-btn { position: absolute; top: 14px; right: 16px; width: 34px; height: 34px; border-radius: 50%; background-color: #ffffff; color: #1e293b; border: none; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); transition: all 0.2s ease; z-index: 20; }
-        .popup-close-btn:hover { transform: scale(1.08); background-color: #f8fafc; color: #0f172a; }
-        .popup-badges { display: flex; justify-content: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
-        .popup-badge { background: rgba(255, 255, 255, 0.15); color: #ffffff; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
-        .popup-header-box h2 { color: #ffffff; font-size: 22px; margin: 0; line-height: 1.3; }
-        .popup-grid-body { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 25px 30px 15px 30px; }
-        .popup-box-blue { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; }
-        .popup-box-green { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 16px; padding: 20px; }
-        .popup-box-blue h3 { margin-top: 0; margin-bottom: 15px; font-size: 16px; color: #0f172a; text-align: left;}
-        .popup-box-green h3 { margin-top: 0; margin-bottom: 15px; font-size: 16px; color: #166534; text-align: left; }
-        .popup-list-item { display: flex; margin-bottom: 12px; align-items: flex-start; }
-        .popup-list-item:last-child { margin-bottom: 0; }
-        .popup-step-num { background: #eff6ff; color: #3b82f6; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; margin-right: 12px; flex-shrink: 0; border: 2px solid #bfdbfe; }
-        .popup-check-icon { color: #22c55e; margin-right: 10px; font-size: 16px; font-weight: bold; flex-shrink: 0; }
-        .popup-item-text { color: #334155; font-size: 14px; line-height: 1.5; font-weight: 500; text-align: left; }
-        .popup-link-text { color: #2563eb; text-decoration: underline; font-weight: 600; }
-        .popup-footer-box { text-align: center; padding: 0 30px 25px 30px; }
-        .popup-start-btn { background: linear-gradient(135deg, #3b82f6 0%, #4f46e5 100%); color: white; border: none; padding: 14px 40px; font-size: 16px; font-weight: 700; border-radius: 30px; cursor: pointer; box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3); }
-
-        @media (max-width: 768px) {
-          .popup-overlay { padding: 12px 8px; }
-          .popup-container-box { padding: 10px; border-radius: 14px; }
-          .popup-content-box { border-radius: 14px; }
-          .popup-header-box { padding: 16px 14px; }
-          .popup-header-box h2 { font-size: 17px; }
-          .popup-close-btn { top: 10px; right: 10px; width: 30px; height: 30px; font-size: 14px; }
-          .popup-badges { gap: 6px; margin-bottom: 8px; }
-          .popup-badge { font-size: 11px; padding: 4px 8px; }
-          .popup-grid-body { grid-template-columns: 1fr; gap: 12px; padding: 14px 12px 10px 12px; }
-          .popup-box-blue, .popup-box-green { padding: 14px 12px; border-radius: 12px; }
-          .popup-box-blue h3, .popup-box-green h3 { font-size: 14.5px; margin-bottom: 10px; }
-          .popup-item-text { font-size: 13px; }
-          .popup-footer-box { padding: 10px 14px 18px 14px; }
-          .popup-start-btn { width: 100%; padding: 12px 20px; font-size: 15px; }
-        }
-      `}</style>
-      <div 
-        className="popup-overlay active"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) {
-            setIsOpen(false);
-          }
+    <div
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        backgroundColor: 'rgba(15, 23, 42, 0.72)',
+        backdropFilter: 'blur(6px)',
+        zIndex: 999999,
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: '16px',
+        boxSizing: 'border-box',
+        fontFamily: '"Segoe UI", system-ui, sans-serif'
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: '100%',
+          maxWidth: '490px',
+          backgroundColor: '#ffffff',
+          borderRadius: '20px',
+          overflow: 'hidden',
+          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.35)'
         }}
       >
-        <div className="popup-container-box">
-          <div className="popup-content-box">
-            <div className="popup-header-box">
-              <button 
-                className="popup-close-btn" 
-                onClick={() => setIsOpen(false)} 
-                aria-label="Close"
-              >
-                ✕
-              </button>
-              <div className="popup-badges">
-                <span className="popup-badge">⚡ Instant Result</span>
-                <span className="popup-badge">🎯 Accurate</span>
-                <span className="popup-badge">🔍 Based on NTA Key</span>
+        {/* Top Blue Header */}
+        <div style={{
+          position: 'relative',
+          background: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%)',
+          padding: '22px 24px 20px',
+          textAlign: 'center',
+          color: '#ffffff'
+        }}>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            style={{
+              position: 'absolute',
+              top: '14px',
+              right: '14px',
+              width: '32px',
+              height: '32px',
+              borderRadius: '50%',
+              backgroundColor: 'rgba(255, 255, 255, 0.92)',
+              color: '#0f172a',
+              border: 'none',
+              fontSize: '15px',
+              fontWeight: '800',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 3px 10px rgba(0,0,0,0.2)'
+            }}
+          >
+            ✕
+          </button>
+
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '12px', paddingRight: '20px' }}>
+            <span style={{ backgroundColor: 'rgba(250, 204, 21, 0.25)', color: '#fef08a', border: '1px solid rgba(250, 204, 21, 0.4)', padding: '4px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: '700' }}>
+              ⚡ Instant Result
+            </span>
+            <span style={{ backgroundColor: 'rgba(244, 63, 94, 0.28)', color: '#fecdd3', border: '1px solid rgba(244, 63, 94, 0.45)', padding: '4px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: '700' }}>
+              🎯 Accurate
+            </span>
+            <span style={{ backgroundColor: 'rgba(255, 255, 255, 0.16)', color: '#ffffff', border: '1px solid rgba(255, 255, 255, 0.28)', padding: '4px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: '700' }}>
+              📄 Based on NTA Key
+            </span>
+          </div>
+
+          <h2 style={{ margin: 0, fontSize: '21px', fontWeight: '800', letterSpacing: '-0.2px' }}>
+            How to Get Your Response Sheet URL?
+          </h2>
+          <p style={{ margin: '5px 0 0 0', fontSize: '13px', color: '#dbeafe', fontWeight: '500' }}>
+            Follow these 3 easy steps to find your link
+          </p>
+        </div>
+
+        {/* 3 Steps Body */}
+        <div style={{ padding: '22px 24px 20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            {[
+              {
+                num: '1',
+                title: 'Open NTA Portal & Response Sheet',
+                desc: 'Log in to the official NTA JEE Main candidate portal (jeemain.nta.nic.in) and open your response sheet.'
+              },
+              {
+                num: '2',
+                title: 'Copy Full URL from Address Bar',
+                desc: 'Copy the complete URL from your browser address bar or share/copy link menu.'
+              },
+              {
+                num: '3',
+                title: 'Paste URL & Click Calculate',
+                desc: 'Paste the copied URL into the box and click Calculate Score to view your score.'
+              }
+            ].map((step, i) => (
+              <div key={step.num} style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', position: 'relative' }}>
+                {i < 2 && (
+                  <div style={{ position: 'absolute', left: '14px', top: '30px', bottom: '-16px', width: '2px', backgroundColor: '#bfdbfe' }} />
+                )}
+                <div style={{
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '50%',
+                  background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+                  color: '#ffffff',
+                  fontSize: '13.5px',
+                  fontWeight: '800',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  zIndex: 1,
+                  boxShadow: '0 3px 8px rgba(37, 99, 235, 0.25)'
+                }}>
+                  {step.num}
+                </div>
+                <div>
+                  <div style={{ fontSize: '14.5px', fontWeight: '800', color: '#0f172a', marginBottom: '2px' }}>{step.title}</div>
+                  <div style={{ fontSize: '13px', color: '#475569', lineHeight: '1.45', fontWeight: '500' }}>{step.desc}</div>
+                </div>
               </div>
-              <h2>Don’t wait for results — know your score in seconds!</h2>
-            </div>
-            <div className="popup-grid-body">
-              <div className="popup-box-blue">
-                <h3>How to get your response sheet URL?</h3>
-                <div className="popup-list-item"><div className="popup-step-num">1</div><div className="popup-item-text">Open your response sheet on the JEE Main website (<a href="https://jeemain.nta.nic.in/" target="_blank" rel="noreferrer" className="popup-link-text">jeemain.nta.nic.in</a>).</div></div>
-                <div className="popup-list-item"><div className="popup-step-num">2</div><div className="popup-item-text">Copy the response sheet URL from your browser’s address bar.</div></div>
-                <div className="popup-list-item"><div className="popup-step-num">3</div><div className="popup-item-text">Paste it into the required field in the calculator.</div></div>
-              </div>
-              <div className="popup-box-green">
-                <h3>Why use the JEE Main Score Calculator?</h3>
-                <div className="popup-list-item"><div className="popup-check-icon">✓</div><div className="popup-item-text">Instantly know your JEE Main score (based on the NTA answer key).</div></div>
-                <div className="popup-list-item"><div className="popup-check-icon">✓</div><div className="popup-item-text">Get a quick and clear overview of your overall JEE Main exam performance.</div></div>
-                <div className="popup-list-item"><div className="popup-check-icon">✓</div><div className="popup-item-text">Analyze subject-wise scores to identify your strengths.</div></div>
-              </div>
-            </div>
-            <div className="popup-footer-box">
-              <button className="popup-start-btn" onClick={() => setIsOpen(false)}>Calculate Score Now 🚀</button>
-            </div>
+            ))}
+          </div>
+
+          <div style={{
+            backgroundColor: '#f8fafc',
+            border: '1px solid #cbd5e1',
+            borderRadius: '10px',
+            padding: '10px 14px',
+            textAlign: 'center',
+            fontSize: '13px',
+            fontWeight: '700',
+            color: '#1e293b',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '7px'
+          }}>
+            <span>🛡️</span>
+            <span>100% Secure • No password required</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={onGotItPaste}
+            style={{
+              width: '100%',
+              padding: '13px 20px',
+              background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '11px',
+              fontSize: '15px',
+              fontWeight: '800',
+              cursor: 'pointer',
+              boxShadow: '0 8px 20px rgba(37, 99, 235, 0.3)'
+            }}
+          >
+            Got It, Paste URL ✓
+          </button>
+
+          <div style={{ textAlign: 'center' }}>
+            <a
+              href="https://jeemain.nta.nic.in/"
+              target="_blank"
+              rel="noreferrer"
+              style={{ color: '#2563eb', fontSize: '13px', fontWeight: '700', textDecoration: 'none' }}
+            >
+              Go to Official NTA Website ↗
+            </a>
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
+};
+
+function buildSampleQuestions(subPrefix, startId, correctIndices, wrongIndices, stems) {
+  return Array.from({ length: 25 }).map((_, i) => {
+    const qId = String(startId + i);
+    const isSecB = i >= 20;
+    const isCorrect = correctIndices.includes(i);
+    const isWrong = wrongIndices.includes(i);
+    const status = isCorrect ? 'Correct' : isWrong ? 'Wrong' : 'Unattempted';
+    const marks = isCorrect ? 4 : isWrong ? -1 : 0;
+    const optIds = [1, 2, 3, 4].map(n => String(startId * 10 + i * 4 + n));
+    const correctOptId = optIds[0];
+    const studentOptId = isCorrect ? optIds[0] : (isWrong ? optIds[1] : '--');
+    return {
+      questionId: qId,
+      status,
+      section: isSecB ? 'B' : 'A',
+      marks,
+      isDrop: false,
+      correctKeys: isSecB ? ['24'] : [correctOptId],
+      studentOptionId: isSecB ? undefined : studentOptId,
+      chosenAnswer: isSecB ? (isCorrect ? '24' : isWrong ? '18' : '--') : undefined,
+      questionText: `${subPrefix} Sample Q.${i + 1} (${isSecB ? 'Numerical Value' : 'Single Choice MCQ'}): ${stems[i % stems.length]}`,
+      options: isSecB ? [] : ['A', 'B', 'C', 'D'].map((label, idx) => ({
+        label,
+        num: String(idx + 1),
+        optionId: optIds[idx],
+        imgSrc: '',
+        text: `${label} — Sample Option Value ${idx + 1} (${subPrefix})`
+      }))
+    };
+  });
+}
+
+const SAMPLE_SCORECARD_DATA = {
+  success: true,
+  isSample: true,
+  studentInfo: {
+    name: 'Jee Main Topper (SAMPLE)',
+    appNo: '270310012345',
+    rollNo: 'TS010601999',
+    examDate: '24/01/2027',
+    examShift: 'Shift1'
+  },
+  totalMarks: 215,
+  correctCount: 56,
+  wrongCount: 9,
+  unattemptedCount: 10,
+  subjects: {
+    Mathematics: {
+      secAPositive: 60, secANegative: 2, secATotal: 58,
+      secBPositive: 16, secBNegative: 0, secBTotal: 16,
+      totalMarks: 74, correct: 19, wrong: 2, unattempted: 4,
+      questions: buildSampleQuestions('Maths', 69112101, [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,20,21,22,23], [15,16], [
+        'If the system of linear equations x + 2y + 3z = 6 has infinitely many solutions, find k.',
+        'Evaluate the definite integral from 0 to pi/2 of sin^4(x) / (sin^4(x) + cos^4(x)) dx.',
+        'Find the locus of the midpoint of chords of the parabola y^2 = 4ax passing through the focus.'
+      ])
+    },
+    Physics: {
+      secAPositive: 64, secANegative: 3, secATotal: 61,
+      secBPositive: 16, secBNegative: 1, secBTotal: 15,
+      totalMarks: 76, correct: 20, wrong: 4, unattempted: 1,
+      questions: buildSampleQuestions('Physics', 69112201, [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,20,21,22,23], [16,17,18,24], [
+        'A uniform solid cylinder of mass m and radius R rolls without slipping down an incline of 30 degrees.',
+        'Find the equivalent capacitance between points A and B in the infinite ladder network.',
+        'In a Young double slit experiment, wavelength 600 nm produces fringe width 2.4 mm.'
+      ])
+    },
+    Chemistry: {
+      secAPositive: 56, secANegative: 3, secATotal: 53,
+      secBPositive: 12, secBNegative: 0, secBTotal: 12,
+      totalMarks: 65, correct: 17, wrong: 3, unattempted: 5,
+      questions: buildSampleQuestions('Chemistry', 69112301, [0,1,2,3,4,5,6,7,8,9,10,11,12,13,20,21,22], [14,15,16], [
+        'Arrange the following complexes in increasing order of crystal field splitting energy (Delta_o).',
+        'For a first order reaction, 75% completion takes 32 minutes. Find time for 50% completion.',
+        'Identify the major organic product obtained on treating benzaldehyde with conc. NaOH.'
+      ])
+    }
+  }
 };
 
 const QuickGuideSection = () => {
@@ -1484,6 +1761,8 @@ function App() {
   const [showServerBusyModal, setShowServerBusyModal] = useState(false);
   const localEvalCache = useRef(new Map());
   const [showLoginModal, setShowLoginModal] = useState(false);
+  const [showHowToGetUrlModal, setShowHowToGetUrlModal] = useState(false);
+  const responseInputRef = useRef(null);
   
   const [showNotAvailableModal, setShowNotAvailableModal] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -1769,6 +2048,31 @@ function App() {
       setShowUrlError(true);
       setResponseUrl('');
     }
+  };
+
+  const handlePasteLink = async () => {
+    if (!isKeyAvailable) {
+      setEvaluatorError('Official NTA Answer Key (Session 1) is not released yet. Click "Try Sample Response Sheet" to preview!');
+      return;
+    }
+    try {
+      const text = await navigator.clipboard.readText();
+      const trimmed = (text || '').trim();
+      if (!trimmed) {
+        responseInputRef.current?.focus();
+        return;
+      }
+      setEvaluatorError('');
+      handleUrlChange({ target: { value: trimmed } });
+    } catch {
+      responseInputRef.current?.focus();
+      setEvaluatorError('Clipboard access blocked — please press Ctrl+V inside the box.');
+    }
+  };
+
+  const handleOpenSampleReport = () => {
+    setEvaluatorError('');
+    openFullPageReport(SAMPLE_SCORECARD_DATA);
   };
 
   const handleEvaluate = async () => {
@@ -2274,15 +2578,43 @@ function App() {
           box-sizing: border-box;
         }
 
+        @keyframes evalPulseGlow {
+          0%, 100% { box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14), 0 6px 20px rgba(37, 99, 235, 0.12); }
+          50% { box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.24), 0 8px 24px rgba(37, 99, 235, 0.2); }
+        }
+        .evaluator-input-glow:focus-within {
+          animation: evalPulseGlow 2.4s ease-in-out infinite;
+          border-color: #2563eb !important;
+        }
+        .evaluator-step-tile {
+          background: rgba(255, 255, 255, 0.10);
+          border: 1px solid rgba(191, 219, 254, 0.28);
+          border-radius: 12px;
+          padding: 13px 10px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          backdrop-filter: blur(8px);
+          transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+        }
+        .evaluator-step-tile:hover {
+          transform: translateY(-2px);
+          background: rgba(255, 255, 255, 0.16);
+          border-color: rgba(255, 255, 255, 0.45);
+        }
         @media (max-width: 768px) {
           .evaluator-card { flex-direction: column; }
-          .evaluator-left { border-right: none; border-bottom: 3px solid #3b82f6; }
+          .evaluator-left { border-right: none; border-bottom: 1px solid rgba(59, 130, 246, 0.25); padding: 24px 20px !important; }
+          .evaluator-right { padding: 24px 20px !important; }
+          .evaluator-steps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+          .evaluator-actions-row { flex-direction: column; align-items: stretch !important; }
           .login-btn-top { position: relative; right: auto; top: auto; transform: none; margin: 15px auto 0 auto; display: flex; justify-content: center; width: max-content; }
         }
       `}</style>
 
       <div style={{ display: scoreData ? 'none' : 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
-      <AutoPopup />
       <header style={{ backgroundColor: '#ffffff', padding: '18px 20px', width: '100%', boxSizing: 'border-box', position: 'relative', borderBottom: '1px solid #e2e8f0', boxShadow: '0 2px 10px rgba(0,0,0,0.03)' }}>
         <div className="header-content-wrapper" style={{ width: '100%', maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
           
@@ -2339,84 +2671,328 @@ function App() {
           <>
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'stretch', padding: '25px 4% 15px 4%', width: '100%', boxSizing: 'border-box' }}>
             
-            <div className="modern-card evaluator-card">
-              <div className="evaluator-left" style={{ background: 'linear-gradient(135deg, #0b1d3a, #1e3a8a)', color: '#ffffff', padding: '35px', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
-                <div style={{ display: 'inline-block', backgroundColor: 'rgba(59, 130, 246, 0.25)', color: '#93c5fd', fontSize: '11px', fontWeight: '800', padding: '4px 10px', borderRadius: '20px', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '12px' }}>
-                  ✨ Instant Score
-                </div>
-                
-                <h3 style={{ margin: 0, fontSize: '28px', fontWeight: '800', letterSpacing: '-0.3px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', lineHeight: '1.2' }}>
-                  JEE Main-2027 Evaluator
-                </h3>
+            <div className="modern-card evaluator-card" style={{ borderRadius: '20px', overflow: 'hidden', border: '1px solid #dbeafe', boxShadow: '0 14px 36px rgba(15, 23, 42, 0.08)' }}>
+              {/* Left Royal-Blue Card with Wavy Network Mesh SVG Background */}
+              <div
+                className="evaluator-left"
+                style={{
+                  flex: '1.08',
+                  position: 'relative',
+                  overflow: 'hidden',
+                  background: 'linear-gradient(135deg, #0b2470 0%, #1542b8 48%, #2563eb 100%)',
+                  color: '#ffffff',
+                  padding: '30px 32px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  alignItems: 'flex-start',
+                  textAlign: 'left'
+                }}
+              >
+                {/* Flowing Network Wave Lines & Glowing Node Dots SVG */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 600 360"
+                  preserveAspectRatio="none"
+                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 0 }}
+                >
+                  <defs>
+                    <radialGradient id="evalNodeGlow" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stopColor="#93c5fd" stopOpacity="0.65" />
+                      <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+                    </radialGradient>
+                  </defs>
+                  {/* Layered curved wave mesh lines */}
+                  <path d="M -20 265 C 120 330, 260 285, 380 185 S 520 85, 620 110" fill="none" stroke="rgba(147, 197, 253, 0.22)" strokeWidth="1.4" />
+                  <path d="M -20 245 C 130 315, 275 270, 395 170 S 530 72, 620 96" fill="none" stroke="rgba(147, 197, 253, 0.16)" strokeWidth="1.2" />
+                  <path d="M -20 285 C 110 345, 245 300, 365 200 S 510 100, 620 124" fill="none" stroke="rgba(96, 165, 250, 0.16)" strokeWidth="1.2" />
+                  <path d="M -20 305 C 100 355, 235 315, 355 215 S 500 115, 620 138" fill="none" stroke="rgba(191, 219, 254, 0.12)" strokeWidth="1.1" />
+                  <path d="M -10 175 C 110 215, 210 245, 335 205 S 490 135, 620 210" fill="none" stroke="rgba(147, 197, 253, 0.14)" strokeWidth="1.1" />
+                  <path d="M -10 195 C 120 235, 225 262, 350 220 S 500 152, 620 228" fill="none" stroke="rgba(96, 165, 250, 0.12)" strokeWidth="1" />
+                  <path d="M -10 215 C 130 252, 240 278, 365 235 S 510 168, 620 245" fill="none" stroke="rgba(191, 219, 254, 0.10)" strokeWidth="1" />
+                  <path d="M 180 370 C 260 280, 350 220, 445 190 S 565 180, 620 265" fill="none" stroke="rgba(147, 197, 253, 0.15)" strokeWidth="1.2" />
+                  {/* Diagonal network links */}
+                  <line x1="340" y1="168" x2="438" y2="215" stroke="rgba(147, 197, 253, 0.18)" strokeWidth="1" />
+                  <line x1="438" y1="215" x2="518" y2="176" stroke="rgba(147, 197, 253, 0.18)" strokeWidth="1" />
+                  {/* Glowing node halos & bright core dots */}
+                  <circle cx="340" cy="168" r="14" fill="url(#evalNodeGlow)" />
+                  <circle cx="340" cy="168" r="3.8" fill="rgba(191, 219, 254, 0.72)" />
+                  <circle cx="438" cy="215" r="12" fill="url(#evalNodeGlow)" />
+                  <circle cx="438" cy="215" r="3.4" fill="rgba(147, 197, 253, 0.65)" />
+                  <circle cx="518" cy="176" r="15" fill="url(#evalNodeGlow)" />
+                  <circle cx="518" cy="176" r="4" fill="rgba(191, 219, 254, 0.72)" />
+                  <circle cx="76" cy="322" r="12" fill="url(#evalNodeGlow)" />
+                  <circle cx="76" cy="322" r="3.2" fill="rgba(147, 197, 253, 0.55)" />
+                </svg>
 
-                <p style={{ margin: '12px 0 0 0', fontSize: '14px', color: '#cbd5e1', lineHeight: '1.6' }}>
-                  Check your Subject-wise & Total Marks instantly <br />
-                  based on the official NTA Answer Key.
-                </p>
-              </div>
-
-              <div className="evaluator-right" style={{ padding: '35px 35px', display: 'flex', flexDirection: 'column', justifyContent: 'center', backgroundColor: '#ffffff' }}>
-                <label style={{ display: 'block', fontWeight: '700', marginBottom: '12px', color: '#1e293b', fontSize: '15px' }}>
-                  🔗 Candidate Response Sheet URL:
-                </label>
-                
-                <div className="evaluator-input-group">
-                  <input 
-                    type="text" 
-                    className="modern-input"
-                    disabled={!isKeyAvailable || evaluatorLoading}
-                    placeholder={isKeyAvailable ? "Paste official response sheet url here..." : "⏳ Waiting for NTA Official Answer Key..."} 
-                    value={responseUrl}
-                    onChange={handleUrlChange}
-                    style={
-                      !isKeyAvailable 
-                        ? { 
-                            backgroundColor: '#f1f5f9', 
-                            cursor: 'not-allowed', 
-                            color: '#64748b',
-                            borderColor: '#cbd5e1'
-                          } 
-                        : {}
-                    }
-                  />
-                  
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#64748b', fontSize: '13px', marginLeft: '4px' }}>
-                    {isKeyAvailable ? (
-                      <span>ℹ️ Supports official NTA candidate response sheet url's.</span>
-                    ) : (
-                      <span>ℹ️ Official NTA Answer Key not released yet.</span>
-                    )}
+                <div style={{ position: 'relative', zIndex: 1, width: '100%' }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', backgroundColor: '#fde047', color: '#0f172a', fontSize: '11px', fontWeight: '800', padding: '5px 12px', borderRadius: '9999px', textTransform: 'uppercase', letterSpacing: '0.6px', marginBottom: '14px', boxShadow: '0 4px 12px rgba(250, 204, 21, 0.25)' }}>
+                    ⚡ REAL-TIME EVALUATOR
                   </div>
 
-                  {evaluatorError && (
-                    <div style={{ padding: '10px 14px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', color: '#dc2626', fontSize: '13px', fontWeight: '600' }}>
-                      ⚠️ {evaluatorError}
-                    </div>
-                  )}
+                  <h3 style={{ margin: 0, fontSize: '27px', fontWeight: '800', letterSpacing: '-0.4px', lineHeight: '1.18', color: '#ffffff' }}>
+                    JEE Main 2027 Score Calculator
+                  </h3>
 
-                  <button 
+                  <p style={{ margin: '10px 0 20px 0', fontSize: '13.5px', color: '#dbeafe', lineHeight: '1.55', maxWidth: '470px' }}>
+                    Check your Subject-wise &amp; Total Marks instantly based on the official NTA Answer Key.
+                  </p>
+
+                  {/* 3 Glass Step Tiles */}
+                  <div
+                    className="evaluator-steps-grid"
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+                      gap: '12px',
+                      width: '100%',
+                      marginBottom: '18px'
+                    }}
+                  >
+                    <div className="evaluator-step-tile">
+                      <div style={{ width: '32px', height: '32px', borderRadius: '9px', background: 'rgba(255,255,255,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '8px' }}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                      </div>
+                      <div style={{ fontSize: '13px', fontWeight: '800', color: '#ffffff', lineHeight: '1.2' }}>Copy URL</div>
+                      <div style={{ fontSize: '11px', color: '#bfdbfe', marginTop: '3px', fontWeight: '500' }}>from NTA site</div>
+                    </div>
+
+                    <div className="evaluator-step-tile">
+                      <div style={{ width: '32px', height: '32px', borderRadius: '9px', background: 'rgba(255,255,255,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '8px' }}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                        </svg>
+                      </div>
+                      <div style={{ fontSize: '13px', fontWeight: '800', color: '#ffffff', lineHeight: '1.2' }}>Paste Link</div>
+                      <div style={{ fontSize: '11px', color: '#bfdbfe', marginTop: '3px', fontWeight: '500' }}>instant processing</div>
+                    </div>
+
+                    <div className="evaluator-step-tile">
+                      <div style={{ width: '32px', height: '32px', borderRadius: '9px', background: 'rgba(255,255,255,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '8px' }}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                          <line x1="18" y1="20" x2="18" y2="10"></line>
+                          <line x1="12" y1="20" x2="12" y2="4"></line>
+                          <line x1="6" y1="20" x2="6" y2="14"></line>
+                        </svg>
+                      </div>
+                      <div style={{ fontSize: '13px', fontWeight: '800', color: '#ffffff', lineHeight: '1.2' }}>Get Score</div>
+                      <div style={{ fontSize: '11px', color: '#bfdbfe', marginTop: '3px', fontWeight: '500' }}>Subject-wise breakdown</div>
+                    </div>
+                  </div>
+
+                  {/* Bottom Lock Trust Pill */}
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '7px 14px', borderRadius: '10px', background: 'rgba(255, 255, 255, 0.10)', border: '1px solid rgba(191, 219, 254, 0.25)', fontSize: '12px', fontWeight: '600', color: '#e0f2fe', backdropFilter: 'blur(6px)' }}>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#bfdbfe" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                    <span>Secure &amp; Privacy-First • No password required</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Clean White Card */}
+              <div className="evaluator-right" style={{ flex: '1', padding: '28px 30px', display: 'flex', flexDirection: 'column', justifyContent: 'center', backgroundColor: '#ffffff' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '12px', flexWrap: 'wrap' }}>
+                  <label style={{ fontWeight: '800', color: '#0f172a', fontSize: '15.5px', letterSpacing: '-0.2px' }}>
+                    Enter Candidate Response Sheet URL
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowHowToGetUrlModal(true)}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      padding: '4px 6px',
+                      color: '#1d4ed8',
+                      fontSize: '12.5px',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      borderRadius: '6px'
+                    }}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                      <polyline points="14 2 14 8 20 8"></polyline>
+                      <line x1="16" y1="13" x2="8" y2="13"></line>
+                      <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                    How to get URL?
+                  </button>
+                </div>
+
+                {/* Glowing Blue Input Row with Inline Paste Link */}
+                <div
+                  className="evaluator-input-glow"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    padding: '6px 6px 6px 14px',
+                    borderRadius: '12px',
+                    border: isKeyAvailable ? '2px solid #3b82f6' : '2px solid #cbd5e1',
+                    backgroundColor: isKeyAvailable ? '#ffffff' : '#f8fafc',
+                    boxShadow: isKeyAvailable ? '0 0 0 3px rgba(59, 130, 246, 0.14)' : 'none',
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={isKeyAvailable ? '#2563eb' : '#94a3b8'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                  </svg>
+                  <input
+                    ref={responseInputRef}
+                    type="text"
+                    disabled={!isKeyAvailable || evaluatorLoading}
+                    placeholder={isKeyAvailable ? "https://cdn3.digialm.com/EForms/configured..." : "⏳ Waiting for NTA Official Answer Key..."}
+                    value={responseUrl}
+                    onChange={handleUrlChange}
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      border: 'none',
+                      outline: 'none',
+                      backgroundColor: 'transparent',
+                      fontSize: '13.5px',
+                      color: isKeyAvailable ? '#0f172a' : '#64748b',
+                      cursor: !isKeyAvailable ? 'not-allowed' : 'text',
+                      padding: '8px 2px',
+                      fontWeight: '500'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={handlePasteLink}
+                    style={{
+                      flexShrink: 0,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '8px 12px',
+                      borderRadius: '9px',
+                      border: '1px solid #cbd5e1',
+                      backgroundColor: '#ffffff',
+                      color: '#0f172a',
+                      fontSize: '12.5px',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      boxShadow: '0 2px 6px rgba(15, 23, 42, 0.06)'
+                    }}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                      <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                    </svg>
+                    Paste Link
+                  </button>
+                </div>
+
+                <div style={{ marginTop: '8px', marginBottom: '16px', fontSize: '12px', color: '#64748b', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <span>💡</span>
+                  <span>Note: Enter the complete URL from the official NTA candidate response page.</span>
+                </div>
+
+                {evaluatorError && (
+                  <div style={{ marginBottom: '14px', padding: '10px 14px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '9px', color: '#dc2626', fontSize: '12.5px', fontWeight: '600' }}>
+                    ⚠️ {evaluatorError}
+                  </div>
+                )}
+
+                {/* Calculate Score + Try Sample Response Sheet Row */}
+                <div className="evaluator-actions-row" style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', marginBottom: '16px' }}>
+                  <button
+                    type="button"
                     onClick={handleEvaluate}
                     disabled={!isKeyAvailable || evaluatorLoading}
-                    className={`btn-primary evaluator-btn ${!isKeyAvailable ? 'btn-locked' : ''}`}
-                    style={
-                      !isKeyAvailable
-                        ? { 
-                            background: 'linear-gradient(135deg, #94a3b8, #64748b)', 
-                            cursor: 'not-allowed', 
-                            boxShadow: 'none',
-                            opacity: 0.9 
-                          }
-                        : evaluatorLoading
-                        ? { opacity: 0.65, cursor: 'not-allowed' }
-                        : {}
-                    }
+                    style={{
+                      padding: '11px 22px',
+                      borderRadius: '11px',
+                      border: 'none',
+                      fontSize: '14px',
+                      fontWeight: '800',
+                      color: '#ffffff',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '8px',
+                      cursor: !isKeyAvailable || evaluatorLoading ? 'not-allowed' : 'pointer',
+                      background: !isKeyAvailable
+                        ? 'linear-gradient(135deg, #94a3b8, #64748b)'
+                        : 'linear-gradient(135deg, #1d4ed8, #2563eb)',
+                      boxShadow: !isKeyAvailable ? 'none' : '0 6px 18px rgba(37, 99, 235, 0.32)',
+                      opacity: evaluatorLoading ? 0.7 : 1,
+                      transition: 'all 0.2s ease'
+                    }}
                   >
-                    {evaluatorLoading ? "⏳ Calculating..." : !isKeyAvailable ? "⏳ Coming Soon..." : "📊 View Result"}
+                    {evaluatorLoading ? (
+                      "⏳ Calculating..."
+                    ) : !isKeyAvailable ? (
+                      "⏳ Coming Soon..."
+                    ) : (
+                      <>
+                        <span>Calculate Score</span>
+                        <span style={{ fontSize: '16px', lineHeight: 1 }}>→</span>
+                      </>
+                    )}
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={handleOpenSampleReport}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      padding: '8px 6px',
+                      color: '#1e3a8a',
+                      fontSize: '13.5px',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px'
+                    }}
+                  >
+                    <span>✨</span>
+                    <span>Try Sample Response Sheet</span>
+                  </button>
+                </div>
+
+                {/* Live / Awaiting Official NTA Answer Key Strip */}
+                {isKeyAvailable ? (
+                  <div style={{ padding: '10px 14px', borderRadius: '10px', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', color: '#166534', fontSize: '12.5px', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '7px', textAlign: 'center', marginBottom: '10px' }}>
+                    <span>✅</span>
+                    <span>Official NTA Answer Key (Session 1) is Live • Ready for instant evaluation</span>
+                  </div>
+                ) : (
+                  <div style={{ padding: '10px 14px', borderRadius: '10px', backgroundColor: '#fefce8', border: '1px solid #fde68a', color: '#854d0e', fontSize: '12.5px', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '7px', textAlign: 'center', marginBottom: '10px' }}>
+                    <span>⏳</span>
+                    <span>Awaiting Official NTA Answer Key (Session 1) • Check back when live</span>
+                  </div>
+                )}
+
+                {/* Bottom Trust Strip */}
+                <div style={{ padding: '8px 12px', borderRadius: '9px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', color: '#475569', fontSize: '11.5px', fontWeight: '600', textAlign: 'center' }}>
+                  ⚡ 100% Secure &nbsp;•&nbsp; Official NTA Format &nbsp;•&nbsp; Subject-wise Breakdown
                 </div>
               </div>
 
             </div>
+
+            <HowToGetUrlModal
+              isOpen={showHowToGetUrlModal}
+              onClose={() => setShowHowToGetUrlModal(false)}
+              onGotItPaste={() => {
+                setShowHowToGetUrlModal(false);
+                setTimeout(() => responseInputRef.current?.focus(), 60);
+              }}
+            />
 
           </div>
 
@@ -3329,7 +3905,14 @@ function App() {
                      </div>
                   </div>
                   <div>
-                    <h2 style={{ margin: 0, fontSize: isDownload ? '20px' : '16.5px', fontWeight: '800', color: isLight ? '#0f172a' : '#ffffff', letterSpacing: '0.4px' }}>JEE-Main Response Report</h2>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <h2 style={{ margin: 0, fontSize: isDownload ? '20px' : '16.5px', fontWeight: '800', color: isLight ? '#0f172a' : '#ffffff', letterSpacing: '0.4px' }}>JEE-Main Response Report</h2>
+                      {scoreData?.isSample && !isDownload && (
+                        <span style={{ backgroundColor: '#fef08a', color: '#854d0e', border: '1px solid #facc15', padding: '2px 8px', borderRadius: '9999px', fontSize: '10px', fontWeight: '800', letterSpacing: '0.4px' }}>
+                          ✨ SAMPLE DEMO
+                        </span>
+                      )}
+                    </div>
                     <div style={{ color: isLight ? '#475569' : '#94a3b8', fontSize: '11px', fontWeight: '500', marginTop: '1px' }}>Subject-Wise Performance Analysis</div>
                   </div>
                 </div>
