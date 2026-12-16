@@ -978,6 +978,25 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
   );
 };
 
+const SecureShieldIcon = ({ size = 17 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0 }} aria-hidden="true">
+    <path
+      d="M12 2L4 5.5V11.5C4 16.8 7.4 21.6 12 23C16.6 21.6 20 16.8 20 11.5V5.5L12 2Z"
+      fill="#99f6e4"
+      stroke="#0d9488"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M9 12.2L11 14.2L15.2 10"
+      stroke="#0f766e"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
 const HowToGetUrlModal = ({ isOpen, onClose, onGotItPaste }) => {
   useEffect(() => {
     if (!isOpen) return;
@@ -1083,18 +1102,36 @@ const HowToGetUrlModal = ({ isOpen, onClose, onGotItPaste }) => {
             {[
               {
                 num: '1',
-                title: 'Open NTA Portal & Response Sheet',
-                desc: 'Log in to the official NTA JEE Main candidate portal (jeemain.nta.nic.in) and open your response sheet.'
+                title: 'Open JEE Main Candidate Login (Response Sheet)',
+                desc: (
+                  <>
+                    Log in to the official NTA JEE Main candidate portal (
+                    <a
+                      href="https://jeemain.nta.nic.in/"
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{
+                        color: '#2563eb',
+                        fontWeight: '700',
+                        textDecoration: 'underline',
+                        textUnderlineOffset: '2px'
+                      }}
+                    >
+                      jeemain.nta.nic.in
+                    </a>
+                    ) and open your response sheet.
+                  </>
+                )
               },
               {
                 num: '2',
                 title: 'Copy Full URL from Address Bar',
-                desc: 'Copy the complete URL from your browser address bar or share/copy link menu.'
+                desc: 'Once your response sheet opens, copy the complete link from your browser’s address bar.'
               },
               {
                 num: '3',
-                title: 'Paste URL & Click Calculate',
-                desc: 'Paste the copied URL into the box and click Calculate Score to view your score.'
+                title: 'Paste URL & Click Calculate Score',
+                desc: 'Paste the copied link into the input box above and click "Calculate Score" to view your marks.'
               }
             ].map((step, i) => (
               <div key={step.num} style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', position: 'relative' }}>
@@ -1127,8 +1164,8 @@ const HowToGetUrlModal = ({ isOpen, onClose, onGotItPaste }) => {
           </div>
 
           <div style={{
-            backgroundColor: '#f8fafc',
-            border: '1px solid #cbd5e1',
+            backgroundColor: '#f1f5f9',
+            border: '1px solid #e2e8f0',
             borderRadius: '10px',
             padding: '10px 14px',
             textAlign: 'center',
@@ -1138,9 +1175,9 @@ const HowToGetUrlModal = ({ isOpen, onClose, onGotItPaste }) => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: '7px'
+            gap: '8px'
           }}>
-            <span>🛡️</span>
+            <SecureShieldIcon size={17} />
             <span>100% Secure • No password required</span>
           </div>
 
@@ -2851,7 +2888,7 @@ function App() {
                     ref={responseInputRef}
                     type="text"
                     disabled={!isKeyAvailable || evaluatorLoading}
-                    placeholder={isKeyAvailable ? "https://cdn3.digialm.com/EForms/configured..." : "⏳ Waiting for NTA Official Answer Key..."}
+                    placeholder={isKeyAvailable ? "https://cdn3.digialm.com//..." : "⏳ Waiting for NTA Official Answer Key..."}
                     value={responseUrl}
                     onChange={handleUrlChange}
                     style={{
@@ -2978,8 +3015,9 @@ function App() {
                 )}
 
                 {/* Bottom Trust Strip */}
-                <div style={{ padding: '8px 12px', borderRadius: '9px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', color: '#475569', fontSize: '11.5px', fontWeight: '600', textAlign: 'center' }}>
-                  ⚡ 100% Secure &nbsp;•&nbsp; Official NTA Format &nbsp;•&nbsp; Subject-wise Breakdown
+                <div style={{ padding: '8px 12px', borderRadius: '9px', backgroundColor: '#f1f5f9', border: '1px solid #e2e8f0', color: '#475569', fontSize: '11.5px', fontWeight: '600', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                  <SecureShieldIcon size={15} />
+                  <span>100% Secure &nbsp;•&nbsp; Official NTA Format &nbsp;•&nbsp; Subject-wise Breakdown</span>
                 </div>
               </div>
 
