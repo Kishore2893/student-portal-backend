@@ -32,20 +32,38 @@ const TYPE_META = {
   },
 };
 
-const BRANCH_OPTIONS = [
-  { value: 'ALL', label: 'All Branches (1,458 Rows)' },
-  { value: 'computer science', label: 'Computer Science & Engg (CSE)' },
-  { value: 'information technology', label: 'Information Technology (IT)' },
-  { value: 'artificial intelligence', label: 'AI / Data Science / ML' },
-  { value: 'electronics', label: 'Electronics & Comm. (ECE)' },
-  { value: 'electrical', label: 'Electrical Engineering (EE / EEE)' },
-  { value: 'mechanical', label: 'Mechanical Engineering (ME)' },
-  { value: 'civil', label: 'Civil Engineering (CE)' },
-  { value: 'chemical', label: 'Chemical Engineering' },
-  { value: 'aerospace', label: 'Aerospace Engineering' },
-  { value: 'metallurg', label: 'Metallurgy & Materials' },
-  { value: 'bio', label: 'Biotechnology / Bio Engg' },
+const BRANCH_CATEGORIES = [
+  { value: 'cat:cse', label: 'Computer Science & Engg (CSE / Computing)', keys: ['computer science', 'computer engineering', '(cse)'] },
+  { value: 'cat:it', label: 'Information Technology (IT)', keys: ['information technology'] },
+  { value: 'cat:ai', label: 'AI / Data Science / Machine Learning', keys: ['artificial intelligence', 'data science', 'data analytics', 'machine learning', 'robotics'] },
+  { value: 'cat:mnc', label: 'Mathematics & Computing', keys: ['mathematics and computing', 'mathematics & computing', 'computational'] },
+  { value: 'cat:ece', label: 'Electronics, Comm. & VLSI (ECE)', keys: ['electronics', 'communication', 'vlsi', 'microelectronics', 'semiconductor'] },
+  { value: 'cat:ee', label: 'Electrical Engineering (EE / EEE)', keys: ['electrical'] },
+  { value: 'cat:me', label: 'Mechanical & Mechatronics (ME)', keys: ['mechanical', 'mechatronics', 'automobile'] },
+  { value: 'cat:ce', label: 'Civil Engineering (CE)', keys: ['civil'] },
+  { value: 'cat:che', label: 'Chemical & Polymer Engineering', keys: ['chemical', 'polymer', 'plastic'] },
+  { value: 'cat:aero', label: 'Aerospace & Aeronautical Engg', keys: ['aerospace', 'aeronautical', 'aviation'] },
+  { value: 'cat:meta', label: 'Metallurgy, Materials & Ceramic', keys: ['metallurg', 'materials', 'ceramic'] },
+  { value: 'cat:ep', label: 'Engineering Physics & Engineering Science', keys: ['engineering physics', 'engineering science'] },
+  { value: 'cat:prod', label: 'Production, Industrial & Manufacturing', keys: ['production', 'industrial', 'manufacturing'] },
+  { value: 'cat:mine', label: 'Mining, Petroleum & Earth Sciences', keys: ['mining', 'mineral', 'petroleum', 'geology', 'geophysics', 'geotechnical'] },
+  { value: 'cat:bio', label: 'Biotechnology, Biomedical & Bio Engg', keys: ['bio', 'biomedical'] },
+  { value: 'cat:arch', label: 'Architecture & Planning (B.Arch / B.Plan)', keys: ['architecture', 'planning'] },
+  { value: 'cat:agri', label: 'Agriculture, Food, Textile & Carpet Tech', keys: ['agricult', 'food', 'textile', 'carpet', 'handloom', 'dairy'] },
+  { value: 'cat:sci', label: 'B.S. / Int. M.Sc (Physics, Chem, Maths, Eco)', keys: ['economics', 'chemistry', 'physics', 'mathematics', 'life science'] },
+  { value: 'cat:mba', label: 'B.Tech + MBA (5-Year Dual Degree)', keys: ['mba', 'business'] },
 ];
+
+const matchesBranchFilter = (progName, branchFilter) => {
+  if (!branchFilter || branchFilter === 'ALL') return true;
+  if (branchFilter.startsWith('exact:')) {
+    return progName === branchFilter.slice(6);
+  }
+  const cat = BRANCH_CATEGORIES.find((c) => c.value === branchFilter);
+  if (!cat) return true;
+  const lower = progName.toLowerCase();
+  return cat.keys.some((k) => lower.includes(k));
+};
 
 const formatProgramLabel = (name) =>
   name
@@ -177,13 +195,10 @@ export const JosaaMainBanner = ({ onOpenDirectory }) => {
             </p>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '5px' }}>
+          <div style={{ display: 'flex', alignItems: 'center' }}>
             <button type="button" onClick={onOpenDirectory} className="josaa-cta-btn">
               Explore All {totalInsts} Institutes &amp; Seats →
             </button>
-            <span style={{ fontSize: '11px', color: '#bfdbfe', fontWeight: 700 }}>
-              Opens separate directory page with 4 live filters
-            </span>
           </div>
         </div>
 
@@ -225,8 +240,19 @@ export default function JosaaDirectoryPage({ onBack }) {
     return s;
   }, []);
 
+  const exactProgramList = useMemo(() => {
+    const progs = new Set();
+    for (const inst of JOSAA_INSTITUTES) {
+      if (instType !== 'ALL' && inst.t !== instType) continue;
+      if (stateFilter !== 'ALL' && inst.s !== stateFilter) continue;
+      for (const br of inst.b) {
+        progs.add(br.p);
+      }
+    }
+    return Array.from(progs).sort((a, b) => a.localeCompare(b));
+  }, [instType, stateFilter]);
+
   const { filteredList, totalMatchingSeats } = useMemo(() => {
-    const bv = branchFilter.toLowerCase();
     const qv = searchQuery.trim().toLowerCase();
     const out = [];
     let seatSum = 0;
@@ -236,8 +262,8 @@ export default function JosaaDirectoryPage({ onBack }) {
       if (stateFilter !== 'ALL' && inst.s !== stateFilter) continue;
 
       let branches = inst.b;
-      if (bv !== 'all') {
-        branches = branches.filter((x) => x.p.toLowerCase().includes(bv));
+      if (branchFilter !== 'ALL') {
+        branches = branches.filter((x) => matchesBranchFilter(x.p, branchFilter));
         if (branches.length === 0) continue;
       }
 
@@ -377,7 +403,7 @@ export default function JosaaDirectoryPage({ onBack }) {
               onClick={onBack}
               style={{ background: 'rgba(255,255,255,0.14)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.32)', padding: '9px 15px', borderRadius: '10px', fontSize: '12.5px', fontWeight: 800, cursor: 'pointer' }}
             >
-              ← Back to Score Calculator
+              ← Back to Home
             </button>
             <div>
               <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#fde047', letterSpacing: '0.5px' }}>
@@ -442,9 +468,17 @@ export default function JosaaDirectoryPage({ onBack }) {
                 onChange={(e) => { setBranchFilter(e.target.value); setVisibleLimit(PAGE_SIZE); }}
                 style={{ flex: 1, minWidth: 0, border: '1.5px solid #cbd5e1', borderRadius: '9px', padding: '7px 10px', fontSize: '12px', fontWeight: 700, background: '#f8fafc', color: '#0f172a' }}
               >
-                {BRANCH_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
+                <option value="ALL">All Branches ({exactProgramList.length} Programs • 1,458 Rows)</option>
+                <optgroup label="── Popular Branch Categories ──">
+                  {BRANCH_CATEGORIES.map((opt) => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </optgroup>
+                <optgroup label={`── All Specific JoSAA Programs (${exactProgramList.length}) ──`}>
+                  {exactProgramList.map((prog) => (
+                    <option key={prog} value={`exact:${prog}`}>{formatProgramLabel(prog)}</option>
+                  ))}
+                </optgroup>
               </select>
             </div>
 
