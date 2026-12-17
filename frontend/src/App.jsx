@@ -1552,57 +1552,64 @@ const FaqAccordion = () => {
     }
   ];
 
+  const faqMeta = [
+    { icon: '🎯', accent: '#2563eb' },
+    { icon: '⚖️', accent: '#d97706' },
+    { icon: '🔒', accent: '#16a34a' },
+    { icon: '🌟', accent: '#ea580c' },
+    { icon: '🔍', accent: '#0284c7' },
+    { icon: '👁️', accent: '#7c3aed' },
+    { icon: '🏛️', accent: '#4338ca' },
+    { icon: '🎓', accent: '#db2777' }
+  ];
+
   return (
-    <section style={{ width: '100%', padding: '10px 4% 45px 4%', display: 'flex', justifyContent: 'center', boxSizing: 'border-box' }}>
-      <div className="faq-outer-box" style={{ width: '100%', maxWidth: '1200px', background: 'linear-gradient(135deg, #dce6fc 0%, #eff5ff 55%, #e3f1f4 100%)', border: '1.5px solid #8aa9eb', borderRadius: '24px', padding: '32px 28px', boxShadow: '0 12px 32px -5px rgba(37, 99, 235, 0.12)', boxSizing: 'border-box' }}>
+    <section style={{ width: '100%', padding: '14px 4% 48px 4%', display: 'flex', justifyContent: 'center', boxSizing: 'border-box' }}>
+      <div style={{ width: '100%', maxWidth: '980px', boxSizing: 'border-box' }}>
       <style>{`
-        .faq-outer-box {
-          transition: box-shadow 0.25s ease, border-color 0.25s ease;
-        }
-        .faq-outer-box:hover {
-          border-color: #3b82f6 !important;
-          box-shadow: 0 16px 36px -4px rgba(59, 130, 246, 0.18);
-        }
         .faq-item {
           background: #ffffff;
           border: 1px solid #e2e8f0;
           border-radius: 14px;
-          margin-bottom: 12px;
+          margin-bottom: 10px;
           overflow: hidden;
+          box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
           transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
         }
         .faq-item:hover {
           transform: translateY(-2px);
           box-shadow: 0 8px 20px rgba(59, 130, 246, 0.08);
-          border-color: #93c5fd;
+          border-color: #cbd5e1;
         }
         .faq-item.active {
           border-color: #3b82f6;
-          box-shadow: 0 10px 25px rgba(59, 130, 246, 0.1);
+          box-shadow: 0 10px 25px rgba(59, 130, 246, 0.12);
         }
         .faq-header {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          padding: 18px 20px;
+          padding: 15px 18px;
           cursor: pointer;
           user-select: none;
+          gap: 12px;
         }
         .faq-title {
-          font-size: 15px;
+          font-size: 14.5px;
           font-weight: 700;
           display: flex;
           align-items: center;
           gap: 10px;
         }
         .faq-icon-btn {
-          width: 32px;
-          height: 32px;
+          width: 28px;
+          height: 28px;
           border-radius: 50%;
           display: flex;
           align-items: center;
           justify-content: center;
           font-size: 11px;
+          flex-shrink: 0;
           transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s ease, color 0.25s ease;
         }
         .faq-icon-btn.open {
@@ -1621,7 +1628,7 @@ const FaqAccordion = () => {
           min-height: 0;
         }
         .faq-answer {
-          padding: 14px 20px 18px 20px;
+          padding: 12px 18px 16px 44px;
           font-size: 13.5px;
           line-height: 1.6;
           color: #475569;
@@ -1637,31 +1644,38 @@ const FaqAccordion = () => {
         @media (max-width: 640px) {
           .faq-title { font-size: 13.5px; }
           .faq-answer { font-size: 12.5px; padding: 10px 16px 14px 16px; }
-          .faq-header { padding: 14px 16px; }
+          .faq-header { padding: 13px 15px; }
         }
       `}</style>
-      <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-        <h2 style={{ fontSize: '26px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.4px', margin: 0 }}>
+      <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+        <h2 style={{ fontSize: '25px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.4px', margin: 0 }}>
           Frequently Asked Questions (FAQs)
         </h2>
+        <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#64748b', fontWeight: 600 }}>
+          Quick answers about JEE Main score calculation, question viewer &amp; JoSAA seat matrix
+        </p>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
         {faqs.map((faq, idx) => {
           const isOpen = openIdx === idx;
-          const icons = ['🎯', '⚖️', '🔒', '🌟'];
+          const meta = faqMeta[idx] || { icon: '❓', accent: '#2563eb' };
           return (
-            <div key={idx} className={`faq-item ${isOpen ? 'active' : ''}`}>
-              <div 
-                className="faq-header" 
+            <div
+              key={idx}
+              className={`faq-item ${isOpen ? 'active' : ''}`}
+              style={{ borderLeft: `4px solid ${meta.accent}` }}
+            >
+              <div
+                className="faq-header"
                 onClick={() => setOpenIdx(isOpen ? -1 : idx)}
               >
                 <div className="faq-title" style={{ color: isOpen ? '#1d4ed8' : '#1e293b' }}>
-                  <span>{icons[idx]}</span>
+                  <span style={{ fontSize: '16px', flexShrink: 0 }}>{meta.icon}</span>
                   <span>{faq.q}</span>
                 </div>
-                <div 
-                  className={`faq-icon-btn ${isOpen ? 'open' : ''}`} 
-                  style={{ 
+                <div
+                  className={`faq-icon-btn ${isOpen ? 'open' : ''}`}
+                  style={{
                     backgroundColor: isOpen ? '#2563eb' : '#f1f5f9',
                     color: isOpen ? '#ffffff' : '#64748b'
                   }}
