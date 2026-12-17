@@ -389,25 +389,25 @@ export default function JosaaDirectoryPage({ onBack }) {
           margin: 0 auto;
           display: flex;
           flex-direction: column;
-          gap: 6px;
+          gap: 2px;
         }
         .josaa-sticky-header {
           position: sticky;
           top: 0;
           z-index: 40;
           background: #f1f5f9;
-          padding: 14px 0 12px;
+          padding: 6px 0 6px;
           display: flex;
           flex-direction: column;
-          gap: 10px;
+          gap: 6px;
         }
         .josaa-cards-scroll {
-          padding-top: 2px;
+          padding-top: 0;
         }
         .josaa-cards-grid {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 15px;
+          gap: 14px;
         }
         .josaa-filters-row2 {
           display: grid;
@@ -415,7 +415,7 @@ export default function JosaaDirectoryPage({ onBack }) {
           gap: 12px;
           align-items: center;
           border-top: 1px solid #f1f5f9;
-          padding-top: 10px;
+          padding-top: 8px;
         }
         .josaa-pill-btn {
           padding: 6px 13px;
@@ -529,37 +529,37 @@ export default function JosaaDirectoryPage({ onBack }) {
       <div className="josaa-page-shell">
         <div className="josaa-sticky-header">
         {/* Top Hero Header */}
-        <div style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #312e81 100%)', color: '#ffffff', padding: '18px 24px', borderRadius: '20px', boxShadow: '0 14px 30px rgba(15, 23, 42, 0.20)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
+        <div style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #312e81 100%)', color: '#ffffff', padding: '13px 20px', borderRadius: '18px', boxShadow: '0 10px 24px rgba(15, 23, 42, 0.18)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
             <button
               type="button"
               onClick={onBack}
-              style={{ background: 'rgba(255,255,255,0.14)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.32)', padding: '9px 15px', borderRadius: '10px', fontSize: '12.5px', fontWeight: 800, cursor: 'pointer' }}
+              style={{ background: 'rgba(255,255,255,0.14)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.32)', padding: '8px 14px', borderRadius: '10px', fontSize: '12.5px', fontWeight: 800, cursor: 'pointer' }}
             >
               ← Back to Home
             </button>
             <div>
-              <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#fde047', letterSpacing: '0.5px' }}>
+              <div style={{ fontSize: '10px', fontWeight: 800, color: '#fde047', letterSpacing: '0.5px' }}>
                 OFFICIAL JOSAA 2026-27 PARTICIPATING INSTITUTES &amp; SEAT MATRIX
               </div>
-              <h1 style={{ margin: '2px 0 0', fontSize: '21px', fontWeight: 900, color: '#ffffff' }}>
+              <h1 style={{ margin: '1px 0 0', fontSize: '20px', fontWeight: 900, color: '#ffffff' }}>
                 All 138 IIT, NIT (+ IIEST), IIIT &amp; GFTI Institutes — 67,323 Seats
               </h1>
             </div>
           </div>
 
           <div style={{ display: 'flex', gap: '8px', fontSize: '12px', fontWeight: 800, flexWrap: 'wrap' }}>
-            <div style={{ background: 'rgba(255,255,255,0.12)', padding: '7px 13px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.2)' }}>
+            <div style={{ background: 'rgba(255,255,255,0.12)', padding: '6px 12px', borderRadius: '9px', border: '1px solid rgba(255,255,255,0.2)' }}>
               Showing {filteredList.length} Colleges
             </div>
-            <div style={{ background: '#10b981', color: '#ffffff', padding: '7px 13px', borderRadius: '10px' }}>
+            <div style={{ background: '#10b981', color: '#ffffff', padding: '6px 12px', borderRadius: '9px' }}>
               {totalMatchingSeats.toLocaleString('en-IN')} Matching Seats
             </div>
           </div>
         </div>
 
         {/* 4 Filters + Search Bar */}
-        <div style={{ background: '#ffffff', border: '1.5px solid #cbd5e1', borderRadius: '16px', padding: '14px 18px', boxShadow: '0 6px 20px rgba(15, 23, 42, 0.05)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div style={{ background: '#ffffff', border: '1.5px solid #cbd5e1', borderRadius: '15px', padding: '11px 16px', boxShadow: '0 6px 20px rgba(15, 23, 42, 0.05)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
               <button type="button" className={`josaa-pill-btn ${instType === 'ALL' ? 'active' : ''}`} style={{ background: '#eff6ff', color: '#1d4ed8', borderColor: '#bfdbfe' }} onClick={() => handleTypeSelect('ALL')}>All ({JOSAA_INSTITUTES.length})</button>
