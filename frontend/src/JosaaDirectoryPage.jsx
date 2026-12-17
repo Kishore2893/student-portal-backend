@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { JOSAA_INSTITUTES, JOSAA_SUMMARY } from './data/josaa2026Data';
 
 const CATEGORY_PILLS = [
@@ -272,7 +272,6 @@ export default function JosaaDirectoryPage({ onBack }) {
   const [expandedCards, setExpandedCards] = useState({});
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
-  const cardsScrollRef = useRef(null);
 
   const stateList = useMemo(() => {
     const s = Array.from(new Set(JOSAA_INSTITUTES.map((item) => item.s))).sort();
@@ -341,11 +340,7 @@ export default function JosaaDirectoryPage({ onBack }) {
   const showFemale = genderFilter === 'BOTH' || genderFilter === 'FEMALE';
 
   const scrollCardsToTop = () => {
-    if (cardsScrollRef.current) {
-      cardsScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleReset = () => {
@@ -380,37 +375,34 @@ export default function JosaaDirectoryPage({ onBack }) {
     <div className="josaa-dir-root">
       <style>{`
         .josaa-dir-root {
-          height: 100vh;
-          overflow: hidden;
+          min-height: 100vh;
+          width: 100%;
           background: #f1f5f9;
-          padding: 14px 4% 0;
+          padding: 0 4% 48px;
           box-sizing: border-box;
           font-family: "Segoe UI", Roboto, sans-serif;
           color: #0f172a;
-          display: flex;
-          flex-direction: column;
         }
         .josaa-page-shell {
           width: 100%;
           max-width: 1240px;
           margin: 0 auto;
-          flex: 1;
-          min-height: 0;
           display: flex;
           flex-direction: column;
-          gap: 12px;
+          gap: 6px;
         }
         .josaa-sticky-header {
-          flex-shrink: 0;
+          position: sticky;
+          top: 0;
+          z-index: 40;
+          background: #f1f5f9;
+          padding: 14px 0 12px;
           display: flex;
           flex-direction: column;
           gap: 10px;
         }
         .josaa-cards-scroll {
-          flex: 1;
-          min-height: 0;
-          overflow-y: auto;
-          padding: 2px 4px 28px 0;
+          padding-top: 2px;
         }
         .josaa-cards-grid {
           display: grid;
@@ -514,14 +506,11 @@ export default function JosaaDirectoryPage({ onBack }) {
         }
         @media (max-width: 980px) {
           .josaa-dir-root {
-            height: auto;
-            min-height: 100vh;
-            overflow: visible;
-            padding: 16px 4% 40px;
+            padding: 0 4% 40px;
           }
-          .josaa-cards-scroll {
-            overflow: visible;
-            padding: 0;
+          .josaa-sticky-header {
+            position: static;
+            padding: 14px 0 10px;
           }
           .josaa-cards-grid {
             grid-template-columns: 1fr;
@@ -706,8 +695,8 @@ export default function JosaaDirectoryPage({ onBack }) {
         </div>
         </div>
 
-        {/* Scrollable Institute Cards Grid */}
-        <div ref={cardsScrollRef} className="josaa-cards-scroll">
+        {/* Scrollable Page Institute Cards Grid */}
+        <div className="josaa-cards-scroll">
         {shownCards.length === 0 ? (
           <div style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '16px', padding: '42px 20px', textAlign: 'center' }}>
             <div style={{ fontSize: '30px', marginBottom: '8px' }}>🔍</div>
