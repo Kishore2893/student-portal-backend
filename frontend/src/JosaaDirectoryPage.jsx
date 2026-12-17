@@ -1,0 +1,599 @@
+import React, { useMemo, useState } from 'react';
+import { JOSAA_INSTITUTES, JOSAA_SUMMARY } from './data/josaa2026Data';
+
+const TYPE_META = {
+  IIT: {
+    color: '#1d4ed8',
+    bg: '#eff6ff',
+    border: '#bfdbfe',
+    tag: '#dbeafe',
+    badge: 'IIT / IISc • JEE Advanced',
+  },
+  'NIT + IIEST': {
+    color: '#059669',
+    bg: '#f0fdf4',
+    border: '#bbf7d0',
+    tag: '#dcfce7',
+    badge: 'NIT / IIEST • JEE Main',
+  },
+  IIIT: {
+    color: '#7c3aed',
+    bg: '#faf5ff',
+    border: '#e9d5ff',
+    tag: '#f3e8ff',
+    badge: 'IIIT • JEE Main',
+  },
+  GFTI: {
+    color: '#d97706',
+    bg: '#fffbeb',
+    border: '#fde68a',
+    tag: '#fef3c7',
+    badge: 'GFTI • JEE Main',
+  },
+};
+
+const BRANCH_OPTIONS = [
+  { value: 'ALL', label: 'All Branches (1,458 Rows)' },
+  { value: 'computer science', label: 'Computer Science & Engg (CSE)' },
+  { value: 'information technology', label: 'Information Technology (IT)' },
+  { value: 'artificial intelligence', label: 'AI / Data Science / ML' },
+  { value: 'electronics', label: 'Electronics & Comm. (ECE)' },
+  { value: 'electrical', label: 'Electrical Engineering (EE / EEE)' },
+  { value: 'mechanical', label: 'Mechanical Engineering (ME)' },
+  { value: 'civil', label: 'Civil Engineering (CE)' },
+  { value: 'chemical', label: 'Chemical Engineering' },
+  { value: 'aerospace', label: 'Aerospace Engineering' },
+  { value: 'metallurg', label: 'Metallurgy & Materials' },
+  { value: 'bio', label: 'Biotechnology / Bio Engg' },
+];
+
+const formatProgramLabel = (name) =>
+  name
+    .replace(' (4 Years, Bachelor of Technology)', ' (B.Tech)')
+    .replace(' (5 Years, Bachelor and Master of Technology (Dual Degree))', ' (5Y Dual)')
+    .replace(' (4 Years, Bachelor of Science)', ' (B.S.)')
+    .replace(' (5 Years, Bachelor of Architecture)', ' (B.Arch)');
+
+const normalizeUrl = (raw) => {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === '-') return '';
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+};
+
+export const JosaaMainBanner = ({ onOpenDirectory }) => {
+  const iit = JOSAA_SUMMARY.IIT;
+  const nit = JOSAA_SUMMARY['NIT + IIEST'];
+  const iiit = JOSAA_SUMMARY.IIIT;
+  const gfti = JOSAA_SUMMARY.GFTI;
+
+  const cards = [
+    {
+      label: `🏛️ ${iit.insts} IITs (+ IISc)`,
+      total: iit.gn + iit.fo,
+      gn: iit.gn,
+      fo: iit.fo,
+      accent: '#2563eb',
+      labelColor: '#1d4ed8',
+    },
+    {
+      label: `🏫 ${nit.insts} NITs (+ IIEST)`,
+      total: nit.gn + nit.fo,
+      gn: nit.gn,
+      fo: nit.fo,
+      accent: '#059669',
+      labelColor: '#059669',
+    },
+    {
+      label: `💻 ${iiit.insts} IIITs`,
+      total: iiit.gn + iiit.fo,
+      gn: iiit.gn,
+      fo: iiit.fo,
+      accent: '#7c3aed',
+      labelColor: '#7c3aed',
+    },
+    {
+      label: `⚙️ ${gfti.insts} GFTIs`,
+      total: gfti.gn + gfti.fo,
+      gn: gfti.gn,
+      fo: gfti.fo,
+      accent: '#d97706',
+      labelColor: '#b45309',
+    },
+  ];
+
+  const totalInsts = iit.insts + nit.insts + iiit.insts + gfti.insts;
+  const totalSeats = cards.reduce((acc, c) => acc + c.total, 0);
+
+  return (
+    <div style={{ width: '100%', padding: '0 4% 26px 4%', boxSizing: 'border-box', display: 'flex', justifyContent: 'center' }}>
+      <style>{`
+        .josaa-banner-box {
+          width: 100%;
+          max-width: 1200px;
+          background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 52%, #1d4ed8 100%);
+          color: #ffffff;
+          border-radius: 24px;
+          padding: 24px 28px;
+          box-shadow: 0 18px 38px rgba(30, 58, 138, 0.22);
+          border: 1.5px solid #3b82f6;
+          box-sizing: border-box;
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+        .josaa-banner-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 12px;
+        }
+        .josaa-cta-btn {
+          background: linear-gradient(135deg, #facc15 0%, #f59e0b 100%);
+          color: #0f172a;
+          font-size: 13.5px;
+          font-weight: 900;
+          padding: 13px 22px;
+          border-radius: 12px;
+          border: none;
+          cursor: pointer;
+          box-shadow: 0 8px 22px rgba(245, 158, 11, 0.35);
+          transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .josaa-cta-btn:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 12px 26px rgba(245, 158, 11, 0.45);
+        }
+        @media (max-width: 900px) {
+          .josaa-banner-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+          .josaa-banner-box {
+            padding: 18px 16px;
+          }
+        }
+        @media (max-width: 520px) {
+          .josaa-banner-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
+
+      <div className="josaa-banner-box">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+          <div style={{ flex: 1, minWidth: '280px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+              <span style={{ background: 'rgba(255,255,255,0.16)', color: '#fde047', border: '1px solid rgba(253,224,71,0.45)', fontSize: '10.5px', fontWeight: 800, padding: '3px 11px', borderRadius: '999px', letterSpacing: '0.4px' }}>
+                🏛️ JOSAA 2026-27 OFFICIAL DIRECTORY
+              </span>
+              <span style={{ background: '#10b981', color: '#ffffff', fontSize: '10.5px', fontWeight: 800, padding: '3px 11px', borderRadius: '999px' }}>
+                {totalInsts} Institutes • {totalSeats.toLocaleString('en-IN')} Verified Seats
+              </span>
+            </div>
+            <h2 style={{ margin: 0, fontSize: '21px', fontWeight: 900, color: '#ffffff', letterSpacing: '-0.2px' }}>
+              IIT, NIT, IIIT &amp; GFTI Institutes — Addresses, Branches &amp; Gender-Wise Seats
+            </h2>
+            <p style={{ margin: '5px 0 0 0', fontSize: '13px', color: '#dbeafe', lineHeight: 1.45 }}>
+              Explore complete official campus addresses, branch-wise intake, and Gender-Neutral + Female-Only category seat matrix across India.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '5px' }}>
+            <button type="button" onClick={onOpenDirectory} className="josaa-cta-btn">
+              Explore All {totalInsts} Institutes &amp; Seats →
+            </button>
+            <span style={{ fontSize: '11px', color: '#bfdbfe', fontWeight: 700 }}>
+              Opens separate directory page with 4 live filters
+            </span>
+          </div>
+        </div>
+
+        <div className="josaa-banner-grid">
+          {cards.map((c) => (
+            <div key={c.label} style={{ background: 'rgba(255,255,255,0.97)', color: '#0f172a', borderRadius: '14px', padding: '12px 15px', borderTop: `4px solid ${c.accent}`, boxShadow: '0 6px 16px rgba(15,23,42,0.14)' }}>
+              <div style={{ fontSize: '11.5px', fontWeight: 800, color: c.labelColor }}>{c.label}</div>
+              <div style={{ fontSize: '19px', fontWeight: 900, margin: '2px 0' }}>{c.total.toLocaleString('en-IN')} Seats</div>
+              <div style={{ fontSize: '11px', color: '#475569' }}>
+                Gender-Neutral: <b>{c.gn.toLocaleString('en-IN')}</b> • Female-Only: <b style={{ color: '#be185d' }}>{c.fo.toLocaleString('en-IN')}</b>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: '10px', padding: '8px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', fontWeight: 700, color: '#e0e7ff', flexWrap: 'wrap', gap: '8px' }}>
+          <span>✅ Official Campus Addresses &amp; PIN Codes</span>
+          <span>✅ 1,458 Branch &amp; Quota Rows (OPEN / EWS / OBC-NCL / SC / ST)</span>
+          <span>✅ Filters: Institute • State • Branch • Gender (All / Gender-Neutral / Female-Only)</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const PAGE_SIZE = 12;
+
+export default function JosaaDirectoryPage({ onBack }) {
+  const [instType, setInstType] = useState('ALL');
+  const [stateFilter, setStateFilter] = useState('ALL');
+  const [branchFilter, setBranchFilter] = useState('ALL');
+  const [genderFilter, setGenderFilter] = useState('BOTH');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [expandedCards, setExpandedCards] = useState({});
+  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
+
+  const stateList = useMemo(() => {
+    const s = Array.from(new Set(JOSAA_INSTITUTES.map((item) => item.s))).sort();
+    return s;
+  }, []);
+
+  const { filteredList, totalMatchingSeats } = useMemo(() => {
+    const bv = branchFilter.toLowerCase();
+    const qv = searchQuery.trim().toLowerCase();
+    const out = [];
+    let seatSum = 0;
+
+    for (const inst of JOSAA_INSTITUTES) {
+      if (instType !== 'ALL' && inst.t !== instType) continue;
+      if (stateFilter !== 'ALL' && inst.s !== stateFilter) continue;
+
+      let branches = inst.b;
+      if (bv !== 'all') {
+        branches = branches.filter((x) => x.p.toLowerCase().includes(bv));
+        if (branches.length === 0) continue;
+      }
+
+      if (qv) {
+        const hay = `${inst.n} ${inst.a} ${inst.s} ${inst.p} ${inst.c} ${inst.t}`.toLowerCase();
+        if (!hay.includes(qv)) {
+          const bMatch = branches.filter((x) => x.p.toLowerCase().includes(qv));
+          if (bMatch.length === 0) continue;
+          branches = bMatch;
+        }
+      }
+
+      let instSeats = 0;
+      for (const br of branches) {
+        const gn = genderFilter === 'BOTH' || genderFilter === 'NEUTRAL' ? br.gn : 0;
+        const fo = genderFilter === 'BOTH' || genderFilter === 'FEMALE' ? br.fo : 0;
+        instSeats += gn + fo;
+      }
+      if (genderFilter === 'FEMALE' && instSeats === 0) continue;
+
+      seatSum += instSeats;
+      out.push({ inst, branches, instSeats });
+    }
+
+    return { filteredList: out, totalMatchingSeats: seatSum };
+  }, [instType, stateFilter, branchFilter, genderFilter, searchQuery]);
+
+  const shownCards = filteredList.slice(0, visibleLimit);
+  const showNeutral = genderFilter === 'BOTH' || genderFilter === 'NEUTRAL';
+  const showFemale = genderFilter === 'BOTH' || genderFilter === 'FEMALE';
+
+  const handleReset = () => {
+    setInstType('ALL');
+    setStateFilter('ALL');
+    setBranchFilter('ALL');
+    setGenderFilter('BOTH');
+    setSearchQuery('');
+    setExpandedCards({});
+    setVisibleLimit(PAGE_SIZE);
+  };
+
+  const toggleExpand = (code) => {
+    setExpandedCards((prev) => ({ ...prev, [code]: !prev[code] }));
+  };
+
+  const handleTypeSelect = (val) => {
+    setInstType(val);
+    setVisibleLimit(PAGE_SIZE);
+  };
+
+  return (
+    <div style={{ minHeight: '100vh', background: '#f1f5f9', padding: '18px 4% 48px', boxSizing: 'border-box', fontFamily: '"Segoe UI", Roboto, sans-serif', color: '#0f172a' }}>
+      <style>{`
+        .josaa-page-shell {
+          max-width: 1240px;
+          margin: 0 auto;
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+        }
+        .josaa-cards-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 15px;
+        }
+        .josaa-filters-row2 {
+          display: grid;
+          grid-template-columns: 1fr 1.15fr 1.45fr auto;
+          gap: 10px;
+          align-items: center;
+          border-top: 1px solid #f1f5f9;
+          padding-top: 10px;
+        }
+        .josaa-pill-btn {
+          padding: 6px 13px;
+          border-radius: 999px;
+          font-size: 11.5px;
+          font-weight: 800;
+          cursor: pointer;
+          border: 1.5px solid transparent;
+          transition: all 0.16s ease;
+        }
+        .josaa-pill-btn.active {
+          background: #1d4ed8 !important;
+          color: #ffffff !important;
+          border-color: #1e40af !important;
+          box-shadow: 0 4px 12px rgba(29, 78, 216, 0.30);
+        }
+        .josaa-gbtn {
+          padding: 5px 11px;
+          border-radius: 7px;
+          font-size: 11.5px;
+          font-weight: 800;
+          border: none;
+          background: transparent;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+        .josaa-gbtn.active {
+          background: #0f172a !important;
+          color: #ffffff !important;
+          box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+        }
+        .josaa-table {
+          width: 100%;
+          border-collapse: collapse;
+        }
+        .josaa-table th, .josaa-table td {
+          padding: 6px 8px;
+          font-size: 11.5px;
+          text-align: left;
+        }
+        .josaa-table th:nth-child(n+2), .josaa-table td:nth-child(n+2) {
+          text-align: center;
+        }
+        @media (max-width: 980px) {
+          .josaa-cards-grid {
+            grid-template-columns: 1fr;
+          }
+          .josaa-filters-row2 {
+            grid-template-columns: 1fr 1fr;
+          }
+        }
+        @media (max-width: 600px) {
+          .josaa-filters-row2 {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
+
+      <div className="josaa-page-shell">
+        {/* Top Hero Header */}
+        <div style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #312e81 100%)', color: '#ffffff', padding: '18px 24px', borderRadius: '20px', boxShadow: '0 14px 30px rgba(15, 23, 42, 0.20)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={onBack}
+              style={{ background: 'rgba(255,255,255,0.14)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.32)', padding: '9px 15px', borderRadius: '10px', fontSize: '12.5px', fontWeight: 800, cursor: 'pointer' }}
+            >
+              ← Back to Score Calculator
+            </button>
+            <div>
+              <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#fde047', letterSpacing: '0.5px' }}>
+                OFFICIAL JOSAA 2026-27 PARTICIPATING INSTITUTES &amp; SEAT MATRIX
+              </div>
+              <h1 style={{ margin: '2px 0 0', fontSize: '21px', fontWeight: 900, color: '#ffffff' }}>
+                All 138 IIT, NIT (+ IIEST), IIIT &amp; GFTI Institutes — 67,323 Seats
+              </h1>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px', fontSize: '12px', fontWeight: 800, flexWrap: 'wrap' }}>
+            <div style={{ background: 'rgba(255,255,255,0.12)', padding: '7px 13px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.2)' }}>
+              Showing {filteredList.length} Colleges
+            </div>
+            <div style={{ background: '#10b981', color: '#ffffff', padding: '7px 13px', borderRadius: '10px' }}>
+              {totalMatchingSeats.toLocaleString('en-IN')} Matching Seats
+            </div>
+          </div>
+        </div>
+
+        {/* 4 Filters + Search Bar */}
+        <div style={{ background: '#ffffff', border: '1.5px solid #cbd5e1', borderRadius: '16px', padding: '14px 18px', boxShadow: '0 6px 20px rgba(15, 23, 42, 0.05)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569' }}>1. Institute:</span>
+              <button type="button" className={`josaa-pill-btn ${instType === 'ALL' ? 'active' : ''}`} style={{ background: '#eff6ff', color: '#1d4ed8', borderColor: '#bfdbfe' }} onClick={() => handleTypeSelect('ALL')}>All ({JOSAA_INSTITUTES.length})</button>
+              <button type="button" className={`josaa-pill-btn ${instType === 'IIT' ? 'active' : ''}`} style={{ background: '#eff6ff', color: '#1d4ed8', borderColor: '#bfdbfe' }} onClick={() => handleTypeSelect('IIT')}>IIT + IISc ({JOSAA_SUMMARY.IIT.insts})</button>
+              <button type="button" className={`josaa-pill-btn ${instType === 'NIT + IIEST' ? 'active' : ''}`} style={{ background: '#f0fdf4', color: '#15803d', borderColor: '#bbf7d0' }} onClick={() => handleTypeSelect('NIT + IIEST')}>NIT + IIEST ({JOSAA_SUMMARY['NIT + IIEST'].insts})</button>
+              <button type="button" className={`josaa-pill-btn ${instType === 'IIIT' ? 'active' : ''}`} style={{ background: '#faf5ff', color: '#7e22ce', borderColor: '#e9d5ff' }} onClick={() => handleTypeSelect('IIIT')}>IIIT ({JOSAA_SUMMARY.IIIT.insts})</button>
+              <button type="button" className={`josaa-pill-btn ${instType === 'GFTI' ? 'active' : ''}`} style={{ background: '#fffbeb', color: '#b45309', borderColor: '#fde68a' }} onClick={() => handleTypeSelect('GFTI')}>GFTI ({JOSAA_SUMMARY.GFTI.insts})</button>
+            </div>
+
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => { setSearchQuery(e.target.value); setVisibleLimit(PAGE_SIZE); }}
+              placeholder="🔍 Search college name, city, state, PIN or branch..."
+              style={{ width: '310px', maxWidth: '100%', border: '1.5px solid #cbd5e1', borderRadius: '9px', padding: '7px 12px', fontSize: '12px', fontWeight: 700, background: '#f8fafc', color: '#0f172a', outline: 'none' }}
+            />
+          </div>
+
+          <div className="josaa-filters-row2">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569' }}>2. State:</span>
+              <select
+                value={stateFilter}
+                onChange={(e) => { setStateFilter(e.target.value); setVisibleLimit(PAGE_SIZE); }}
+                style={{ flex: 1, minWidth: 0, border: '1.5px solid #cbd5e1', borderRadius: '9px', padding: '7px 10px', fontSize: '12px', fontWeight: 700, background: '#f8fafc', color: '#0f172a' }}
+              >
+                <option value="ALL">All States ({stateList.length} States/UTs)</option>
+                {stateList.map((st) => (
+                  <option key={st} value={st}>{st}</option>
+                ))}
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569' }}>3. Branch:</span>
+              <select
+                value={branchFilter}
+                onChange={(e) => { setBranchFilter(e.target.value); setVisibleLimit(PAGE_SIZE); }}
+                style={{ flex: 1, minWidth: 0, border: '1.5px solid #cbd5e1', borderRadius: '9px', padding: '7px 10px', fontSize: '12px', fontWeight: 700, background: '#f8fafc', color: '#0f172a' }}
+              >
+                {BRANCH_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569' }}>4. Gender:</span>
+              <div style={{ display: 'flex', gap: '3px', background: '#f1f5f9', padding: '3px', borderRadius: '8px' }}>
+                <button type="button" className={`josaa-gbtn ${genderFilter === 'BOTH' ? 'active' : ''}`} onClick={() => setGenderFilter('BOTH')}>All Pools</button>
+                <button type="button" className={`josaa-gbtn ${genderFilter === 'NEUTRAL' ? 'active' : ''}`} style={{ color: '#0f766e' }} onClick={() => setGenderFilter('NEUTRAL')}>Gender-Neutral</button>
+                <button type="button" className={`josaa-gbtn ${genderFilter === 'FEMALE' ? 'active' : ''}`} style={{ color: '#be185d' }} onClick={() => setGenderFilter('FEMALE')}>Female-Only</button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleReset}
+              style={{ padding: '7px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#f8fafc', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer', color: '#334155' }}
+            >
+              ↺ Reset
+            </button>
+          </div>
+
+          <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
+            ℹ️ <b>Gender Pool Note:</b> <b>Gender-Neutral</b> seats are open to both Male &amp; Female candidates. <b>Female-Only</b> seats are reserved exclusively for Female candidates (including supernumerary seats).
+          </div>
+        </div>
+
+        {/* Institute Cards Grid */}
+        {shownCards.length === 0 ? (
+          <div style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '16px', padding: '42px 20px', textAlign: 'center' }}>
+            <div style={{ fontSize: '30px', marginBottom: '8px' }}>🔍</div>
+            <div style={{ fontSize: '16px', fontWeight: 800, color: '#0f172a' }}>No Matching Institutes Found</div>
+            <p style={{ fontSize: '13px', color: '#64748b', margin: '6px 0 14px' }}>Try resetting filters or changing State / Branch selection.</p>
+            <button type="button" onClick={handleReset} style={{ background: '#1d4ed8', color: '#ffffff', border: 'none', padding: '9px 18px', borderRadius: '9px', fontSize: '12.5px', fontWeight: 800, cursor: 'pointer' }}>
+              Reset All Filters
+            </button>
+          </div>
+        ) : (
+          <div className="josaa-cards-grid">
+            {shownCards.map(({ inst, branches, instSeats }) => {
+              const sty = TYPE_META[inst.t] || TYPE_META.GFTI;
+              const isExp = !!expandedCards[inst.c];
+              const rowsToShow = isExp || branchFilter !== 'ALL' ? branches : branches.slice(0, 4);
+              const hasMoreBranches = branches.length > 4 && branchFilter === 'ALL';
+              const webHref = normalizeUrl(inst.w);
+
+              return (
+                <div key={inst.c} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderTop: `4.5px solid ${sty.color}`, borderRadius: '16px', padding: '15px 18px', boxShadow: '0 6px 18px rgba(15, 23, 42, 0.05)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center', marginBottom: '4px', flexWrap: 'wrap' }}>
+                        <span style={{ background: sty.tag, color: sty.color, fontSize: '10px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px' }}>{sty.badge}</span>
+                        <span style={{ fontSize: '10.5px', fontWeight: 700, color: '#64748b' }}>Code: {inst.c} • {inst.s}</span>
+                      </div>
+                      <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 800, color: '#0f172a' }}>{inst.n}</h3>
+                      <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '3px', lineHeight: 1.4 }}>📍 {inst.a}</div>
+                      {webHref && (
+                        <div style={{ fontSize: '11px', marginTop: '3px' }}>
+                          🌐 <a href={webHref} target="_blank" rel="noreferrer" style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'none' }}>{inst.w}</a>
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{ textAlign: 'right', background: sty.bg, border: `1px solid ${sty.border}`, borderRadius: '10px', padding: '6px 11px', flexShrink: 0 }}>
+                      <div style={{ fontSize: '9px', fontWeight: 800, color: sty.color }}>SEATS</div>
+                      <div style={{ fontSize: '16px', fontWeight: 900, color: sty.color }}>{instSeats.toLocaleString('en-IN')}</div>
+                    </div>
+                  </div>
+
+                  <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflowX: 'auto' }}>
+                    <table className="josaa-table">
+                      <thead>
+                        <tr style={{ background: '#f8fafc', color: '#334155', fontWeight: 800, borderBottom: '1px solid #e2e8f0' }}>
+                          <th>Branch &amp; Category Split</th>
+                          <th>Quota</th>
+                          {showNeutral && <th style={{ color: '#0f766e' }}>Gender-Neutral</th>}
+                          {showFemale && <th style={{ color: '#be185d' }}>Female-Only</th>}
+                          <th>Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rowsToShow.map((br, idx) => {
+                          const rowTot = (showNeutral ? br.gn : 0) + (showFemale ? br.fo : 0);
+                          const cats = [0, 1, 2, 3, 4].map((i) => (showNeutral ? br.gc[i] : 0) + (showFemale ? br.fc[i] : 0));
+                          return (
+                            <tr key={`${inst.c}-${idx}`} style={{ borderBottom: '1px solid #f1f5f9', background: idx % 2 ? '#fafcff' : '#ffffff' }}>
+                              <td>
+                                <div style={{ fontWeight: 700, color: '#0f172a' }}>{formatProgramLabel(br.p)}</div>
+                                <div style={{ fontSize: '10px', color: '#475569', marginTop: '3px', display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+                                  <span style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '1px 5px', fontWeight: 700 }}>OPEN:{cats[0]}</span>
+                                  <span style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '1px 5px', fontWeight: 700 }}>EWS:{cats[1]}</span>
+                                  <span style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '1px 5px', fontWeight: 700 }}>OBC:{cats[2]}</span>
+                                  <span style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '1px 5px', fontWeight: 700 }}>SC:{cats[3]}</span>
+                                  <span style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '1px 5px', fontWeight: 700 }}>ST:{cats[4]}</span>
+                                </div>
+                              </td>
+                              <td>
+                                <span style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: '4px', fontWeight: 800, fontSize: '10px', display: 'inline-block' }}>
+                                  {br.q}
+                                </span>
+                              </td>
+                              {showNeutral && <td style={{ color: '#0f766e', fontWeight: 800 }}>{br.gn}</td>}
+                              {showFemale && <td style={{ color: '#be185d', fontWeight: 800 }}>{br.fo}</td>}
+                              <td><b>{rowTot}</b></td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {hasMoreBranches ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleExpand(inst.c)}
+                      style={{ alignSelf: 'flex-end', border: 'none', background: 'none', color: sty.color, fontSize: '11.5px', fontWeight: 800, cursor: 'pointer', padding: 0 }}
+                    >
+                      {isExp ? '▲ Show fewer rows' : `+ Show all ${branches.length} branches / quotas ▾`}
+                    </button>
+                  ) : (
+                    <div style={{ fontSize: '10.5px', color: sty.color, fontWeight: 700, textAlign: 'right' }}>
+                      All {branches.length} matching rows shown ✓
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Load More / Pagination Footer */}
+        {visibleLimit < filteredList.length && (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '12px', paddingTop: '6px' }}>
+            <button
+              type="button"
+              onClick={() => setVisibleLimit((prev) => prev + PAGE_SIZE)}
+              style={{ background: '#1d4ed8', color: '#ffffff', border: 'none', padding: '11px 24px', borderRadius: '11px', fontSize: '13px', fontWeight: 800, cursor: 'pointer', boxShadow: '0 6px 16px rgba(29, 78, 216, 0.25)' }}
+            >
+              Show More Colleges ({shownCards.length} of {filteredList.length}) ▾
+            </button>
+            <button
+              type="button"
+              onClick={() => setVisibleLimit(filteredList.length)}
+              style={{ background: '#ffffff', color: '#1e293b', border: '1px solid #cbd5e1', padding: '11px 18px', borderRadius: '11px', fontSize: '12.5px', fontWeight: 800, cursor: 'pointer' }}
+            >
+              Show All ({filteredList.length})
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
