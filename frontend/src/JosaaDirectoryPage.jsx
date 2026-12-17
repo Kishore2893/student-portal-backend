@@ -129,12 +129,12 @@ export const JosaaMainBanner = ({ onOpenDirectory }) => {
         .josaa-banner-box {
           width: 100%;
           max-width: 1200px;
-          background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 52%, #1d4ed8 100%);
-          color: #ffffff;
+          background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 52%, #ecfdf5 100%);
+          color: #0f172a;
           border-radius: 24px;
           padding: 24px 28px;
-          box-shadow: 0 18px 38px rgba(30, 58, 138, 0.22);
-          border: 1.5px solid #3b82f6;
+          box-shadow: 0 12px 32px -5px rgba(67, 56, 202, 0.14);
+          border: 1.5px solid #c7d2fe;
           box-sizing: border-box;
           display: flex;
           flex-direction: column;
@@ -145,21 +145,36 @@ export const JosaaMainBanner = ({ onOpenDirectory }) => {
           grid-template-columns: repeat(4, minmax(0, 1fr));
           gap: 12px;
         }
-        .josaa-cta-btn {
-          background: linear-gradient(135deg, #facc15 0%, #f59e0b 100%);
+        .josaa-stat-card {
+          background: rgba(255, 255, 255, 0.94);
           color: #0f172a;
+          border: 1px solid rgba(203, 213, 225, 0.95);
+          border-radius: 14px;
+          padding: 12px 15px;
+          box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+          cursor: pointer;
+          transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+        .josaa-stat-card:hover {
+          transform: translateY(-6px);
+          border-color: #818cf8;
+          box-shadow: 0 14px 28px -4px rgba(67, 56, 202, 0.20);
+        }
+        .josaa-cta-btn {
+          background: linear-gradient(135deg, #4338ca 0%, #2563eb 100%);
+          color: #ffffff;
           font-size: 13.5px;
-          font-weight: 900;
+          font-weight: 800;
           padding: 13px 22px;
           border-radius: 12px;
           border: none;
           cursor: pointer;
-          box-shadow: 0 8px 22px rgba(245, 158, 11, 0.35);
+          box-shadow: 0 8px 20px rgba(67, 56, 202, 0.26);
           transition: transform 0.18s ease, box-shadow 0.18s ease;
         }
         .josaa-cta-btn:hover {
           transform: translateY(-2px);
-          box-shadow: 0 12px 26px rgba(245, 158, 11, 0.45);
+          box-shadow: 0 12px 26px rgba(67, 56, 202, 0.36);
         }
         @media (max-width: 900px) {
           .josaa-banner-grid {
@@ -180,17 +195,17 @@ export const JosaaMainBanner = ({ onOpenDirectory }) => {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
           <div style={{ flex: 1, minWidth: '280px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
-              <span style={{ background: 'rgba(255,255,255,0.16)', color: '#fde047', border: '1px solid rgba(253,224,71,0.45)', fontSize: '10.5px', fontWeight: 800, padding: '3px 11px', borderRadius: '999px', letterSpacing: '0.4px' }}>
+              <span style={{ background: '#4338ca', color: '#ffffff', fontSize: '10.5px', fontWeight: 800, padding: '3px 11px', borderRadius: '999px', letterSpacing: '0.4px' }}>
                 🏛️ JOSAA 2026-27 OFFICIAL DIRECTORY
               </span>
-              <span style={{ background: '#10b981', color: '#ffffff', fontSize: '10.5px', fontWeight: 800, padding: '3px 11px', borderRadius: '999px' }}>
+              <span style={{ background: '#ffffff', color: '#059669', border: '1px solid #86efac', fontSize: '10.5px', fontWeight: 800, padding: '3px 11px', borderRadius: '999px' }}>
                 {totalInsts} Institutes • {totalSeats.toLocaleString('en-IN')} Verified Seats
               </span>
             </div>
-            <h2 style={{ margin: 0, fontSize: '21px', fontWeight: 900, color: '#ffffff', letterSpacing: '-0.2px' }}>
+            <h2 style={{ margin: 0, fontSize: '21px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.2px' }}>
               IIT, NIT, IIIT &amp; GFTI Institutes — Addresses, Branches &amp; Gender-Wise Seats
             </h2>
-            <p style={{ margin: '5px 0 0 0', fontSize: '13px', color: '#dbeafe', lineHeight: 1.45 }}>
+            <p style={{ margin: '5px 0 0 0', fontSize: '13px', color: '#334155', lineHeight: 1.45 }}>
               Explore complete official campus addresses, branch-wise intake, and Gender-Neutral + Female-Only category seat matrix across India.
             </p>
           </div>
@@ -204,7 +219,12 @@ export const JosaaMainBanner = ({ onOpenDirectory }) => {
 
         <div className="josaa-banner-grid">
           {cards.map((c) => (
-            <div key={c.label} style={{ background: 'rgba(255,255,255,0.97)', color: '#0f172a', borderRadius: '14px', padding: '12px 15px', borderTop: `4px solid ${c.accent}`, boxShadow: '0 6px 16px rgba(15,23,42,0.14)' }}>
+            <div
+              key={c.label}
+              onClick={onOpenDirectory}
+              className="josaa-stat-card"
+              style={{ borderTop: `4px solid ${c.accent}` }}
+            >
               <div style={{ fontSize: '11.5px', fontWeight: 800, color: c.labelColor }}>{c.label}</div>
               <div style={{ fontSize: '19px', fontWeight: 900, margin: '2px 0' }}>{c.total.toLocaleString('en-IN')} Seats</div>
               <div style={{ fontSize: '11px', color: '#475569' }}>
@@ -214,7 +234,7 @@ export const JosaaMainBanner = ({ onOpenDirectory }) => {
           ))}
         </div>
 
-        <div style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: '10px', padding: '8px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', fontWeight: 700, color: '#e0e7ff', flexWrap: 'wrap', gap: '8px' }}>
+        <div style={{ background: 'rgba(255,255,255,0.85)', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '8px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', fontWeight: 700, color: '#1e293b', flexWrap: 'wrap', gap: '8px' }}>
           <span>✅ Official Campus Addresses &amp; PIN Codes</span>
           <span>✅ 1,458 Branch &amp; Quota Rows (OPEN / EWS / OBC-NCL / SC / ST)</span>
           <span>✅ Filters: Institute • State • Branch • Gender (All / Gender-Neutral / Female-Only)</span>
