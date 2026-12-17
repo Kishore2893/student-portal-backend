@@ -69,6 +69,8 @@ const formatProgramLabel = (name) =>
   name
     .replace(' (4 Years, Bachelor of Technology)', ' (B.Tech)')
     .replace(' (5 Years, Bachelor and Master of Technology (Dual Degree))', ' (5Y Dual)')
+    .replace(' (5 Years, B.Tech. + M.Tech./MS (Dual Degree))', ' (5Y Dual)')
+    .replace(' (5 Years, Bachelor of Technology and MBA (Dual Degree))', ' (5Y B.Tech+MBA)')
     .replace(' (4 Years, Bachelor of Science)', ' (B.S.)')
     .replace(' (5 Years, Bachelor of Architecture)', ' (B.Arch)');
 
@@ -351,8 +353,8 @@ export default function JosaaDirectoryPage({ onBack }) {
         }
         .josaa-filters-row2 {
           display: grid;
-          grid-template-columns: 1fr 1.15fr 1.45fr auto;
-          gap: 10px;
+          grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr) auto auto;
+          gap: 12px;
           align-items: center;
           border-top: 1px solid #f1f5f9;
           padding-top: 10px;
@@ -380,6 +382,7 @@ export default function JosaaDirectoryPage({ onBack }) {
           border: none;
           background: transparent;
           cursor: pointer;
+          white-space: nowrap;
           transition: all 0.15s ease;
         }
         .josaa-gbtn.active {
@@ -404,12 +407,12 @@ export default function JosaaDirectoryPage({ onBack }) {
             grid-template-columns: 1fr;
           }
           .josaa-filters-row2 {
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
           }
         }
         @media (max-width: 600px) {
           .josaa-filters-row2 {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
           }
         }
       `}</style>
@@ -449,7 +452,6 @@ export default function JosaaDirectoryPage({ onBack }) {
         <div style={{ background: '#ffffff', border: '1.5px solid #cbd5e1', borderRadius: '16px', padding: '14px 18px', boxShadow: '0 6px 20px rgba(15, 23, 42, 0.05)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569' }}>1. Institute:</span>
               <button type="button" className={`josaa-pill-btn ${instType === 'ALL' ? 'active' : ''}`} style={{ background: '#eff6ff', color: '#1d4ed8', borderColor: '#bfdbfe' }} onClick={() => handleTypeSelect('ALL')}>All ({JOSAA_INSTITUTES.length})</button>
               <button type="button" className={`josaa-pill-btn ${instType === 'IIT' ? 'active' : ''}`} style={{ background: '#eff6ff', color: '#1d4ed8', borderColor: '#bfdbfe' }} onClick={() => handleTypeSelect('IIT')}>IIT + IISc ({JOSAA_SUMMARY.IIT.insts})</button>
               <button type="button" className={`josaa-pill-btn ${instType === 'NIT + IIEST' ? 'active' : ''}`} style={{ background: '#f0fdf4', color: '#15803d', borderColor: '#bbf7d0' }} onClick={() => handleTypeSelect('NIT + IIEST')}>NIT + IIEST ({JOSAA_SUMMARY['NIT + IIEST'].insts})</button>
@@ -461,18 +463,18 @@ export default function JosaaDirectoryPage({ onBack }) {
               type="text"
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); setVisibleLimit(PAGE_SIZE); }}
-              placeholder="🔍 Search college name, city, state, PIN or branch..."
-              style={{ width: '310px', maxWidth: '100%', border: '1.5px solid #cbd5e1', borderRadius: '9px', padding: '7px 12px', fontSize: '12px', fontWeight: 700, background: '#f8fafc', color: '#0f172a', outline: 'none' }}
+              placeholder="🔍 Search college, city, state, PIN or branch..."
+              style={{ width: '325px', maxWidth: '100%', border: '1.5px solid #cbd5e1', borderRadius: '9px', padding: '7px 12px', fontSize: '12px', fontWeight: 700, background: '#f8fafc', color: '#0f172a', outline: 'none' }}
             />
           </div>
 
           <div className="josaa-filters-row2">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569' }}>2. State:</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, overflow: 'hidden' }}>
+              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap', flexShrink: 0 }}>1. State:</span>
               <select
                 value={stateFilter}
                 onChange={(e) => { setStateFilter(e.target.value); setVisibleLimit(PAGE_SIZE); }}
-                style={{ flex: 1, minWidth: 0, border: '1.5px solid #cbd5e1', borderRadius: '9px', padding: '7px 10px', fontSize: '12px', fontWeight: 700, background: '#f8fafc', color: '#0f172a' }}
+                style={{ flex: 1, width: '100%', maxWidth: '100%', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', border: '1.5px solid #cbd5e1', borderRadius: '9px', padding: '7px 10px', fontSize: '12px', fontWeight: 700, background: '#f8fafc', color: '#0f172a' }}
               >
                 <option value="ALL">All States ({stateList.length} States/UTs)</option>
                 {stateList.map((st) => (
@@ -481,12 +483,13 @@ export default function JosaaDirectoryPage({ onBack }) {
               </select>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569' }}>3. Branch:</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, overflow: 'hidden' }}>
+              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap', flexShrink: 0 }}>2. Branch:</span>
               <select
                 value={branchFilter}
+                title={branchFilter.startsWith('exact:') ? formatProgramLabel(branchFilter.slice(6)) : undefined}
                 onChange={(e) => { setBranchFilter(e.target.value); setVisibleLimit(PAGE_SIZE); }}
-                style={{ flex: 1, minWidth: 0, border: '1.5px solid #cbd5e1', borderRadius: '9px', padding: '7px 10px', fontSize: '12px', fontWeight: 700, background: '#f8fafc', color: '#0f172a' }}
+                style={{ flex: 1, width: '100%', maxWidth: '100%', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', border: '1.5px solid #cbd5e1', borderRadius: '9px', padding: '7px 10px', fontSize: '12px', fontWeight: 700, background: '#f8fafc', color: '#0f172a' }}
               >
                 <option value="ALL">All Branches ({exactProgramList.length} Programs • 1,458 Rows)</option>
                 <optgroup label="── Popular Branch Categories ──">
@@ -502,9 +505,9 @@ export default function JosaaDirectoryPage({ onBack }) {
               </select>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569' }}>4. Gender:</span>
-              <div style={{ display: 'flex', gap: '3px', background: '#f1f5f9', padding: '3px', borderRadius: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>3. Gender:</span>
+              <div style={{ display: 'flex', gap: '3px', background: '#f1f5f9', padding: '3px', borderRadius: '8px', flexShrink: 0 }}>
                 <button type="button" className={`josaa-gbtn ${genderFilter === 'BOTH' ? 'active' : ''}`} onClick={() => setGenderFilter('BOTH')}>All Pools</button>
                 <button type="button" className={`josaa-gbtn ${genderFilter === 'NEUTRAL' ? 'active' : ''}`} style={{ color: '#0f766e' }} onClick={() => setGenderFilter('NEUTRAL')}>Gender-Neutral</button>
                 <button type="button" className={`josaa-gbtn ${genderFilter === 'FEMALE' ? 'active' : ''}`} style={{ color: '#be185d' }} onClick={() => setGenderFilter('FEMALE')}>Female-Only</button>
@@ -514,7 +517,7 @@ export default function JosaaDirectoryPage({ onBack }) {
             <button
               type="button"
               onClick={handleReset}
-              style={{ padding: '7px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#f8fafc', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer', color: '#334155' }}
+              style={{ padding: '7px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#f8fafc', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer', color: '#334155', whiteSpace: 'nowrap', flexShrink: 0 }}
             >
               ↺ Reset
             </button>
