@@ -1,6 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { JOSAA_INSTITUTES, JOSAA_SUMMARY } from './data/josaa2026Data';
 
+const CATEGORY_PILLS = [
+  { label: 'OPEN', bg: '#eff6ff', border: '#bfdbfe', color: '#1d4ed8' },
+  { label: 'EWS',  bg: '#ecfeff', border: '#a5f3fc', color: '#0e7490' },
+  { label: 'OBC',  bg: '#fffbeb', border: '#fde68a', color: '#b45309' },
+  { label: 'SC',   bg: '#f5f3ff', border: '#ddd6fe', color: '#6d28d9' },
+  { label: 'ST',   bg: '#fdf2f8', border: '#fbcfe8', color: '#be185d' },
+];
+
 const TYPE_META = {
   IIT: {
     color: '#1d4ed8',
@@ -589,12 +597,22 @@ export default function JosaaDirectoryPage({ onBack }) {
                             <tr key={`${inst.c}-${idx}`} style={{ borderBottom: '1px solid #f1f5f9', background: idx % 2 ? '#fafcff' : '#ffffff' }}>
                               <td>
                                 <div style={{ fontWeight: 700, color: '#0f172a' }}>{formatProgramLabel(br.p)}</div>
-                                <div style={{ fontSize: '10px', color: '#475569', marginTop: '3px', display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
-                                  <span style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '1px 5px', fontWeight: 700 }}>OPEN:{cats[0]}</span>
-                                  <span style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '1px 5px', fontWeight: 700 }}>EWS:{cats[1]}</span>
-                                  <span style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '1px 5px', fontWeight: 700 }}>OBC:{cats[2]}</span>
-                                  <span style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '1px 5px', fontWeight: 700 }}>SC:{cats[3]}</span>
-                                  <span style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '4px', padding: '1px 5px', fontWeight: 700 }}>ST:{cats[4]}</span>
+                                <div style={{ fontSize: '10px', marginTop: '4px', display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+                                  {CATEGORY_PILLS.map((cp, ci) => (
+                                    <span
+                                      key={cp.label}
+                                      style={{
+                                        background: cp.bg,
+                                        border: `1px solid ${cp.border}`,
+                                        color: cp.color,
+                                        borderRadius: '5px',
+                                        padding: '1.5px 6px',
+                                        fontWeight: 800,
+                                      }}
+                                    >
+                                      {cp.label}:{cats[ci]}
+                                    </span>
+                                  ))}
                                 </div>
                               </td>
                               <td>
