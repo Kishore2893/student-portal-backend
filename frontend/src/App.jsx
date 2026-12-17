@@ -1341,9 +1341,8 @@ const QuickGuideSection = () => {
           flex-direction: column;
         }
         .guide-card:hover {
-          transform: translateY(-6px);
           border-color: #3b82f6;
-          box-shadow: 0 14px 28px -4px rgba(59, 130, 246, 0.18);
+          box-shadow: 0 12px 26px -4px rgba(59, 130, 246, 0.15);
         }
         .guide-card-head {
           display: flex;
@@ -1534,6 +1533,22 @@ const FaqAccordion = () => {
     {
       q: "Why You Should Use This Tool?",
       a: "Our tool provides instant, comprehensive subject-wise breakdown, Section A and Section B performance analysis, downloadable high-res scorecards, and live comparison with peer students across all shifts."
+    },
+    {
+      q: "Can I view question-wise analysis and check each question's answer?",
+      a: "Yes! Inside the full-page result view, switch to the Question-Wise Analysis tab to filter all 75 questions by Subject (Mathematics, Physics, Chemistry) or Status (Correct, Wrong, Unattempted), compare Your Answer vs the Official NTA Answer, toggle Light/Dark mode, and click any question image to zoom in clearly."
+    },
+    {
+      q: "Can I test the calculator before the official NTA answer key is live?",
+      a: "Yes! Click the \"Try Sample Response Sheet\" button anytime to preview a full sample Scorecard, high-res JPG download layout, and interactive 75-question breakdown even before NTA releases the official keys."
+    },
+    {
+      q: "What is included in the JoSAA 2026-27 Institutes & Seat Matrix Directory?",
+      a: "It covers all 138 JoSAA participating institutes (24 IITs + IISc, 32 NITs + IIEST, 26 IIITs, and 56 GFTIs) with 67,323 sanctioned seats across 286 programs. You can check official campus addresses, PIN codes, websites, quotas (All India / HS / OS), and category-wise splits (OPEN, GEN-EWS, OBC-NCL, SC, ST) using Institute, State, Branch, and Gender filters. (Note: State-level 10th-merit institutes like RGUKT IIITs are outside JoSAA counseling.)"
+    },
+    {
+      q: "What is the difference between Gender-Neutral and Female-Only seats in JoSAA?",
+      a: "Gender-Neutral (56,617 seats) is open to both Male and Female candidates (there is no separate Male-only quota in JoSAA). Female-Only (10,706 seats) includes dedicated and supernumerary seats reserved exclusively for Female candidates without reducing Gender-Neutral intake."
     }
   ];
 
@@ -1542,12 +1557,11 @@ const FaqAccordion = () => {
       <div className="faq-outer-box" style={{ width: '100%', maxWidth: '1200px', background: 'linear-gradient(135deg, #dce6fc 0%, #eff5ff 55%, #e3f1f4 100%)', border: '1.5px solid #8aa9eb', borderRadius: '24px', padding: '32px 28px', boxShadow: '0 12px 32px -5px rgba(37, 99, 235, 0.12)', boxSizing: 'border-box' }}>
       <style>{`
         .faq-outer-box {
-          transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+          transition: box-shadow 0.25s ease, border-color 0.25s ease;
         }
         .faq-outer-box:hover {
-          transform: translateY(-4px);
           border-color: #3b82f6 !important;
-          box-shadow: 0 16px 36px -4px rgba(59, 130, 246, 0.22);
+          box-shadow: 0 16px 36px -4px rgba(59, 130, 246, 0.18);
         }
         .faq-item {
           background: #ffffff;
@@ -2537,7 +2551,7 @@ function App() {
         body, #root, .modern-card, section { -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; }
         input, textarea { -webkit-user-select: text; -moz-user-select: text; -ms-user-select: text; user-select: text; }
         .modern-card { background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.04); overflow: hidden; transition: transform 0.25s ease, box-shadow 0.25s ease; }
-        .modern-card:hover { transform: translateY(-3px); box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.12); }
+        .modern-card:hover { box-shadow: 0 16px 32px -8px rgba(0, 0, 0, 0.10); }
         .modern-input { width: 100%; padding: 13px 16px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 15px; color: #1e293b; background-color: #f8fafc; outline: none; transition: all 0.2s ease; box-sizing: border-box; }
         .modern-input:focus { border-color: #2563eb !important; background-color: #ffffff !important; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15) !important; }
         .modern-input:disabled { background-color: #f1f5f9 !important; border-color: #cbd5e1 !important; color: #94a3b8 !important; cursor: not-allowed !important; }
