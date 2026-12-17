@@ -504,6 +504,25 @@ export default function JosaaDirectoryPage({ onBack }) {
         .josaa-table th:nth-child(n+2), .josaa-table td:nth-child(n+2) {
           text-align: center;
         }
+        .josaa-note-pg-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+          border-top: 1px solid #f1f5f9;
+          padding-top: 7px;
+          flex-wrap: nowrap;
+        }
+        .josaa-note-text {
+          min-width: 0;
+          flex: 1;
+          font-size: 11px;
+          color: #64748b;
+          font-weight: 600;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
         @media (max-width: 980px) {
           .josaa-dir-root {
             padding: 0 4% 40px;
@@ -517,6 +536,12 @@ export default function JosaaDirectoryPage({ onBack }) {
           }
           .josaa-filters-row2 {
             grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          }
+          .josaa-note-pg-row {
+            flex-wrap: wrap;
+          }
+          .josaa-note-text {
+            white-space: normal;
           }
         }
         @media (max-width: 600px) {
@@ -633,9 +658,12 @@ export default function JosaaDirectoryPage({ onBack }) {
             </button>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', borderTop: '1px solid #f1f5f9', paddingTop: '8px', flexWrap: 'wrap' }}>
-            <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
-              ℹ️ <b>Gender Pool Note:</b> <b>Gender-Neutral</b> seats are open to both Male &amp; Female candidates. <b>Female-Only</b> seats are reserved exclusively for Female candidates (incl. supernumerary).
+          <div className="josaa-note-pg-row">
+            <div
+              className="josaa-note-text"
+              title="Gender-Neutral seats are open to both Male & Female candidates. Female-Only seats are reserved exclusively for Female candidates (incl. supernumerary)."
+            >
+              ℹ️ <b>Gender-Neutral:</b> Open to Male &amp; Female • <b>Female-Only:</b> Reserved excl. for Female (incl. supernumerary).
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
