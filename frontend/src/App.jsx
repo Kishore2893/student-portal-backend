@@ -2124,7 +2124,7 @@ function App() {
 
   const handlePasteLink = async () => {
     if (!isKeyAvailable) {
-      setEvaluatorError('Official NTA Answer Key (Session 1) is not released yet. Click "Try Sample Response Sheet" to preview!');
+      setEvaluatorError('NTA Answer Key is not live yet. Click "Try Sample Response Sheet" to preview!');
       return;
     }
     try {
@@ -2969,19 +2969,21 @@ function App() {
                 </div>
 
                 {evaluatorError && (
-                  <div style={{ marginBottom: '10px', padding: '8px 12px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '9px', color: '#dc2626', fontSize: '12px', fontWeight: '600' }}>
+                  <div style={{ marginBottom: '10px', padding: '7px 11px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '9px', color: '#dc2626', fontSize: '11.5px', fontWeight: '600', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     ⚠️ {evaluatorError}
                   </div>
                 )}
 
                 {/* Calculate Score + Try Sample Response Sheet Row */}
-                <div className="evaluator-actions-row" style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap', marginBottom: '11px' }}>
+                <div className="evaluator-actions-row" style={{ display: 'flex', alignItems: 'stretch', gap: '10px', flexWrap: 'wrap', marginBottom: '11px' }}>
                   <button
                     type="button"
                     onClick={handleEvaluate}
                     disabled={!isKeyAvailable || evaluatorLoading}
                     style={{
-                      padding: '10px 20px',
+                      flex: '1 1 0',
+                      minHeight: '42px',
+                      padding: '10px 16px',
                       borderRadius: '10px',
                       border: 'none',
                       fontSize: '13.5px',
@@ -2991,6 +2993,8 @@ function App() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: '8px',
+                      whiteSpace: 'nowrap',
+                      boxSizing: 'border-box',
                       cursor: !isKeyAvailable || evaluatorLoading ? 'not-allowed' : 'pointer',
                       background: !isKeyAvailable
                         ? 'linear-gradient(135deg, #94a3b8, #64748b)'
@@ -3016,20 +3020,41 @@ function App() {
                     type="button"
                     onClick={handleOpenSampleReport}
                     style={{
-                      background: 'transparent',
-                      border: 'none',
-                      padding: '6px 6px',
+                      flex: '1 1 0',
+                      minHeight: '42px',
+                      padding: '9px 14px',
+                      borderRadius: '10px',
+                      border: '1.5px solid #93c5fd',
+                      background: 'linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%)',
                       color: '#1e3a8a',
-                      fontSize: '13px',
-                      fontWeight: '700',
+                      fontSize: '12.5px',
+                      fontWeight: '800',
+                      boxShadow: '0 4px 12px rgba(59, 130, 246, 0.14)',
                       cursor: 'pointer',
                       display: 'inline-flex',
                       alignItems: 'center',
-                      gap: '6px'
+                      justifyContent: 'center',
+                      gap: '7px',
+                      whiteSpace: 'nowrap',
+                      boxSizing: 'border-box',
+                      transition: 'all 0.2s ease'
                     }}
                   >
-                    <span>✨</span>
+                    <span style={{
+                      backgroundColor: '#dc2626',
+                      color: '#ffffff',
+                      fontSize: '9.5px',
+                      fontWeight: '900',
+                      padding: '3px 7px',
+                      borderRadius: '999px',
+                      letterSpacing: '0.5px',
+                      lineHeight: 1,
+                      boxShadow: '0 2px 6px rgba(220, 38, 38, 0.35)'
+                    }}>
+                      NEW
+                    </span>
                     <span>Try Sample Response Sheet</span>
+                    <span style={{ color: '#2563eb', fontWeight: '900' }}>↗</span>
                   </button>
                 </div>
 
