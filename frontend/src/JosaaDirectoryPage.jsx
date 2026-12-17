@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { JOSAA_INSTITUTES, JOSAA_SUMMARY } from './data/josaa2026Data';
 
 const CATEGORY_PILLS = [
@@ -254,7 +254,14 @@ export const JosaaMainBanner = ({ onOpenDirectory }) => {
   );
 };
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
+
+const getPaginationItems = (current, total) => {
+  if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1);
+  if (current <= 3) return [1, 2, 3, '...', total];
+  if (current >= total - 2) return [1, '...', total - 2, total - 1, total];
+  return [1, '...', current - 1, current, current + 1, '...', total];
+};
 
 export default function JosaaDirectoryPage({ onBack }) {
   const [instType, setInstType] = useState('ALL');
@@ -263,7 +270,9 @@ export default function JosaaDirectoryPage({ onBack }) {
   const [genderFilter, setGenderFilter] = useState('BOTH');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedCards, setExpandedCards] = useState({});
-  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
+  const [pageSize, setPageSize] = useState(10);
+  const [currentPage, setCurrentPage] = useState(1);
+  const cardsScrollRef = useRef(null);
 
   const stateList = useMemo(() => {
     const s = Array.from(new Set(JOSAA_INSTITUTES.map((item) => item.s))).sort();
@@ -321,9 +330,23 @@ export default function JosaaDirectoryPage({ onBack }) {
     return { filteredList: out, totalMatchingSeats: seatSum };
   }, [instType, stateFilter, branchFilter, genderFilter, searchQuery]);
 
-  const shownCards = filteredList.slice(0, visibleLimit);
+  const totalCount = filteredList.length;
+  const numericPageSize = pageSize === 'ALL' ? Math.max(1, totalCount) : pageSize;
+  const totalPages = pageSize === 'ALL' ? 1 : Math.max(1, Math.ceil(totalCount / numericPageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * numericPageSize;
+  const shownCards = pageSize === 'ALL' ? filteredList : filteredList.slice(startIdx, startIdx + numericPageSize);
+  const pageItems = getPaginationItems(safePage, totalPages);
   const showNeutral = genderFilter === 'BOTH' || genderFilter === 'NEUTRAL';
   const showFemale = genderFilter === 'BOTH' || genderFilter === 'FEMALE';
+
+  const scrollCardsToTop = () => {
+    if (cardsScrollRef.current) {
+      cardsScrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   const handleReset = () => {
     setInstType('ALL');
@@ -332,7 +355,9 @@ export default function JosaaDirectoryPage({ onBack }) {
     setGenderFilter('BOTH');
     setSearchQuery('');
     setExpandedCards({});
-    setVisibleLimit(PAGE_SIZE);
+    setPageSize(10);
+    setCurrentPage(1);
+    scrollCardsToTop();
   };
 
   const toggleExpand = (code) => {
@@ -341,18 +366,51 @@ export default function JosaaDirectoryPage({ onBack }) {
 
   const handleTypeSelect = (val) => {
     setInstType(val);
-    setVisibleLimit(PAGE_SIZE);
+    setCurrentPage(1);
+    scrollCardsToTop();
+  };
+
+  const handlePageChange = (page) => {
+    if (page < 1 || page > totalPages || page === safePage) return;
+    setCurrentPage(page);
+    scrollCardsToTop();
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#f1f5f9', padding: '18px 4% 48px', boxSizing: 'border-box', fontFamily: '"Segoe UI", Roboto, sans-serif', color: '#0f172a' }}>
+    <div className="josaa-dir-root">
       <style>{`
-        .josaa-page-shell {
-          max-width: 1240px;
-          margin: 0 auto;
+        .josaa-dir-root {
+          height: 100vh;
+          overflow: hidden;
+          background: #f1f5f9;
+          padding: 14px 4% 0;
+          box-sizing: border-box;
+          font-family: "Segoe UI", Roboto, sans-serif;
+          color: #0f172a;
           display: flex;
           flex-direction: column;
-          gap: 16px;
+        }
+        .josaa-page-shell {
+          width: 100%;
+          max-width: 1240px;
+          margin: 0 auto;
+          flex: 1;
+          min-height: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .josaa-sticky-header {
+          flex-shrink: 0;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+        .josaa-cards-scroll {
+          flex: 1;
+          min-height: 0;
+          overflow-y: auto;
+          padding: 2px 4px 28px 0;
         }
         .josaa-cards-grid {
           display: grid;
@@ -398,6 +456,50 @@ export default function JosaaDirectoryPage({ onBack }) {
           color: #ffffff !important;
           box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
         }
+        .josaa-pg-arrow {
+          width: 26px;
+          height: 26px;
+          border-radius: 50%;
+          border: none;
+          background: #e2e8f0;
+          color: #0f172a;
+          font-size: 13px;
+          font-weight: 900;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: background 0.15s ease;
+        }
+        .josaa-pg-arrow:hover:not(:disabled) {
+          background: #cbd5e1;
+        }
+        .josaa-pg-arrow:disabled {
+          opacity: 0.4;
+          cursor: not-allowed;
+        }
+        .josaa-pg-num {
+          min-width: 25px;
+          height: 25px;
+          padding: 0 6px;
+          border-radius: 6px;
+          border: none;
+          background: transparent;
+          color: #334155;
+          font-size: 12px;
+          font-weight: 800;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .josaa-pg-num:hover {
+          background: #f1f5f9;
+        }
+        .josaa-pg-num.active {
+          background: #2563eb;
+          color: #ffffff;
+        }
         .josaa-table {
           width: 100%;
           border-collapse: collapse;
@@ -411,6 +513,16 @@ export default function JosaaDirectoryPage({ onBack }) {
           text-align: center;
         }
         @media (max-width: 980px) {
+          .josaa-dir-root {
+            height: auto;
+            min-height: 100vh;
+            overflow: visible;
+            padding: 16px 4% 40px;
+          }
+          .josaa-cards-scroll {
+            overflow: visible;
+            padding: 0;
+          }
           .josaa-cards-grid {
             grid-template-columns: 1fr;
           }
@@ -426,6 +538,7 @@ export default function JosaaDirectoryPage({ onBack }) {
       `}</style>
 
       <div className="josaa-page-shell">
+        <div className="josaa-sticky-header">
         {/* Top Hero Header */}
         <div style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #312e81 100%)', color: '#ffffff', padding: '18px 24px', borderRadius: '20px', boxShadow: '0 14px 30px rgba(15, 23, 42, 0.20)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
@@ -470,7 +583,7 @@ export default function JosaaDirectoryPage({ onBack }) {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => { setSearchQuery(e.target.value); setVisibleLimit(PAGE_SIZE); }}
+              onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
               placeholder="🔍 Search college, city, state, PIN or branch..."
               style={{ width: '325px', maxWidth: '100%', border: '1.5px solid #cbd5e1', borderRadius: '9px', padding: '7px 12px', fontSize: '12px', fontWeight: 700, background: '#f8fafc', color: '#0f172a', outline: 'none' }}
             />
@@ -481,7 +594,7 @@ export default function JosaaDirectoryPage({ onBack }) {
               <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap', flexShrink: 0 }}>1. State:</span>
               <select
                 value={stateFilter}
-                onChange={(e) => { setStateFilter(e.target.value); setVisibleLimit(PAGE_SIZE); }}
+                onChange={(e) => { setStateFilter(e.target.value); setCurrentPage(1); scrollCardsToTop(); }}
                 style={{ flex: 1, width: '100%', maxWidth: '100%', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', border: '1.5px solid #cbd5e1', borderRadius: '9px', padding: '7px 10px', fontSize: '12px', fontWeight: 700, background: '#f8fafc', color: '#0f172a' }}
               >
                 <option value="ALL">All States ({stateList.length} States/UTs)</option>
@@ -496,7 +609,7 @@ export default function JosaaDirectoryPage({ onBack }) {
               <select
                 value={branchFilter}
                 title={branchFilter.startsWith('exact:') ? formatProgramLabel(branchFilter.slice(6)) : undefined}
-                onChange={(e) => { setBranchFilter(e.target.value); setVisibleLimit(PAGE_SIZE); }}
+                onChange={(e) => { setBranchFilter(e.target.value); setCurrentPage(1); scrollCardsToTop(); }}
                 style={{ flex: 1, width: '100%', maxWidth: '100%', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', border: '1.5px solid #cbd5e1', borderRadius: '9px', padding: '7px 10px', fontSize: '12px', fontWeight: 700, background: '#f8fafc', color: '#0f172a' }}
               >
                 <option value="ALL">All Branches ({exactProgramList.length} Programs • 1,458 Rows)</option>
@@ -516,9 +629,9 @@ export default function JosaaDirectoryPage({ onBack }) {
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
               <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>3. Gender:</span>
               <div style={{ display: 'flex', gap: '3px', background: '#f1f5f9', padding: '3px', borderRadius: '8px', flexShrink: 0 }}>
-                <button type="button" className={`josaa-gbtn ${genderFilter === 'BOTH' ? 'active' : ''}`} onClick={() => setGenderFilter('BOTH')}>All Pools</button>
-                <button type="button" className={`josaa-gbtn ${genderFilter === 'NEUTRAL' ? 'active' : ''}`} style={{ color: '#0f766e' }} onClick={() => setGenderFilter('NEUTRAL')}>Gender-Neutral</button>
-                <button type="button" className={`josaa-gbtn ${genderFilter === 'FEMALE' ? 'active' : ''}`} style={{ color: '#be185d' }} onClick={() => setGenderFilter('FEMALE')}>Female-Only</button>
+                <button type="button" className={`josaa-gbtn ${genderFilter === 'BOTH' ? 'active' : ''}`} onClick={() => { setGenderFilter('BOTH'); setCurrentPage(1); }}>All Pools</button>
+                <button type="button" className={`josaa-gbtn ${genderFilter === 'NEUTRAL' ? 'active' : ''}`} style={{ color: '#0f766e' }} onClick={() => { setGenderFilter('NEUTRAL'); setCurrentPage(1); }}>Gender-Neutral</button>
+                <button type="button" className={`josaa-gbtn ${genderFilter === 'FEMALE' ? 'active' : ''}`} style={{ color: '#be185d' }} onClick={() => { setGenderFilter('FEMALE'); setCurrentPage(1); }}>Female-Only</button>
               </div>
             </div>
 
@@ -531,12 +644,70 @@ export default function JosaaDirectoryPage({ onBack }) {
             </button>
           </div>
 
-          <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
-            ℹ️ <b>Gender Pool Note:</b> <b>Gender-Neutral</b> seats are open to both Male &amp; Female candidates. <b>Female-Only</b> seats are reserved exclusively for Female candidates (including supernumerary seats).
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', borderTop: '1px solid #f1f5f9', paddingTop: '8px', flexWrap: 'wrap' }}>
+            <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
+              ℹ️ <b>Gender Pool Note:</b> <b>Gender-Neutral</b> seats are open to both Male &amp; Female candidates. <b>Female-Only</b> seats are reserved exclusively for Female candidates (incl. supernumerary).
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+              <select
+                aria-label="Colleges per page"
+                value={pageSize}
+                onChange={(e) => {
+                  const v = e.target.value === 'ALL' ? 'ALL' : Number(e.target.value);
+                  setPageSize(v);
+                  setCurrentPage(1);
+                  scrollCardsToTop();
+                }}
+                style={{ border: '1.5px solid #cbd5e1', borderRadius: '7px', padding: '4px 8px', fontSize: '12px', fontWeight: 800, background: '#ffffff', color: '#0f172a', cursor: 'pointer' }}
+              >
+                {PAGE_SIZE_OPTIONS.map((sz) => (
+                  <option key={sz} value={sz}>{sz}</option>
+                ))}
+                <option value="ALL">All</option>
+              </select>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+                <button
+                  type="button"
+                  className="josaa-pg-arrow"
+                  onClick={() => handlePageChange(safePage - 1)}
+                  disabled={safePage <= 1}
+                  aria-label="Previous page"
+                >
+                  ‹
+                </button>
+                {pageItems.map((item, idx) =>
+                  item === '...' ? (
+                    <span key={`dots-${idx}`} style={{ padding: '0 4px', fontSize: '12px', fontWeight: 800, color: '#64748b' }}>...</span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      className={`josaa-pg-num ${safePage === item ? 'active' : ''}`}
+                      onClick={() => handlePageChange(item)}
+                    >
+                      {item}
+                    </button>
+                  )
+                )}
+                <button
+                  type="button"
+                  className="josaa-pg-arrow"
+                  onClick={() => handlePageChange(safePage + 1)}
+                  disabled={safePage >= totalPages}
+                  aria-label="Next page"
+                >
+                  ›
+                </button>
+              </div>
+            </div>
           </div>
         </div>
+        </div>
 
-        {/* Institute Cards Grid */}
+        {/* Scrollable Institute Cards Grid */}
+        <div ref={cardsScrollRef} className="josaa-cards-scroll">
         {shownCards.length === 0 ? (
           <div style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '16px', padding: '42px 20px', textAlign: 'center' }}>
             <div style={{ fontSize: '30px', marginBottom: '8px' }}>🔍</div>
@@ -649,25 +820,7 @@ export default function JosaaDirectoryPage({ onBack }) {
           </div>
         )}
 
-        {/* Load More / Pagination Footer */}
-        {visibleLimit < filteredList.length && (
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '12px', paddingTop: '6px' }}>
-            <button
-              type="button"
-              onClick={() => setVisibleLimit((prev) => prev + PAGE_SIZE)}
-              style={{ background: '#1d4ed8', color: '#ffffff', border: 'none', padding: '11px 24px', borderRadius: '11px', fontSize: '13px', fontWeight: 800, cursor: 'pointer', boxShadow: '0 6px 16px rgba(29, 78, 216, 0.25)' }}
-            >
-              Show More Colleges ({shownCards.length} of {filteredList.length}) ▾
-            </button>
-            <button
-              type="button"
-              onClick={() => setVisibleLimit(filteredList.length)}
-              style={{ background: '#ffffff', color: '#1e293b', border: '1px solid #cbd5e1', padding: '11px 18px', borderRadius: '11px', fontSize: '12.5px', fontWeight: 800, cursor: 'pointer' }}
-            >
-              Show All ({filteredList.length})
-            </button>
-          </div>
-        )}
+        </div>
       </div>
     </div>
   );
