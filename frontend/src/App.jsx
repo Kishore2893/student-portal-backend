@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import ExamConsole from './ExamConsole.jsx';
 import Modals from './Modals';
 import AnalysisDashboard from './AnalysisDashboard'; 
+import JosaaDirectoryPage, { JosaaMainBanner } from './JosaaDirectoryPage.jsx';
 import { supabase } from './supabaseClient';
 
 const REPORT_SUBJECT_META = {
@@ -1780,6 +1781,30 @@ function App() {
     }
   };
 
+  const [showJosaaDirectory, setShowJosaaDirectory] = useState(
+    () => typeof window !== 'undefined' && window.location.hash === '#josaa-institutes'
+  );
+
+  const openJosaaDirectory = () => {
+    setShowJosaaDirectory(true);
+    window.scrollTo(0, 0);
+    if (window.location.hash !== '#josaa-institutes') {
+      window.history.pushState({ josaaDirectoryOpen: true }, '', '#josaa-institutes');
+    }
+  };
+
+  const closeJosaaDirectory = () => {
+    setShowJosaaDirectory(false);
+    window.scrollTo(0, 0);
+    if (window.location.hash === '#josaa-institutes') {
+      if (window.history.state?.josaaDirectoryOpen) {
+        window.history.back();
+      } else {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    }
+  };
+
   useEffect(() => {
     const handlePopState = () => {
       if (scoreData) {
@@ -1787,9 +1812,19 @@ function App() {
         setScoreData(null);
         window.scrollTo(0, 0);
       }
+      setShowJosaaDirectory(window.location.hash === '#josaa-institutes');
+    };
+    const handleHashChange = () => {
+      const isDir = window.location.hash === '#josaa-institutes';
+      setShowJosaaDirectory(isDir);
+      window.scrollTo(0, 0);
     };
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    window.addEventListener('hashchange', handleHashChange);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('hashchange', handleHashChange);
+    };
   }, [scoreData]);
   const [evaluatorError, setEvaluatorError] = useState('');
   const [isKeyAvailable, setIsKeyAvailable] = useState(false);
@@ -2652,7 +2687,7 @@ function App() {
         }
       `}</style>
 
-      <div style={{ display: scoreData ? 'none' : 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+      <div style={{ display: (scoreData || showJosaaDirectory) ? 'none' : 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
       <header style={{ backgroundColor: '#ffffff', padding: '18px 20px', width: '100%', boxSizing: 'border-box', position: 'relative', borderBottom: '1px solid #e2e8f0', boxShadow: '0 2px 10px rgba(0,0,0,0.03)' }}>
         <div className="header-content-wrapper" style={{ width: '100%', maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
           
@@ -4612,10 +4647,16 @@ function App() {
       )}
 
       {!showLoginModal && !user && (
-        <div style={{ display: scoreData ? 'none' : 'block', width: '100%' }}>
-          <AnalysisDashboard />
-          <FaqAccordion />
-        </div>
+        <>
+          <div style={{ display: (scoreData || showJosaaDirectory) ? 'none' : 'block', width: '100%' }}>
+            <AnalysisDashboard />
+            <JosaaMainBanner onOpenDirectory={openJosaaDirectory} />
+            <FaqAccordion />
+          </div>
+          {showJosaaDirectory && !scoreData && (
+            <JosaaDirectoryPage onBack={closeJosaaDirectory} />
+          )}
+        </>
       )}
       
       {showNotAvailableModal && (
@@ -4649,7 +4690,7 @@ function App() {
         fontFamily: '"Segoe UI", sans-serif', 
         padding: '12px 20px', 
         boxSizing: 'border-box',
-        display: scoreData ? 'none' : undefined
+        display: (scoreData || showJosaaDirectory) ? 'none' : undefined
       }}>
         <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '2px', background: 'linear-gradient(90deg, transparent, #38bdf8, #818cf8, transparent)' }}></div>
 
