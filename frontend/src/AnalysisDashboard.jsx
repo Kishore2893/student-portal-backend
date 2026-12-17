@@ -619,9 +619,8 @@ const AnalysisDashboard = () => {
           box-sizing: border-box;
         }
         .dash-outer-box:hover {
-          transform: translateY(-4px);
           border-color: #3b82f6;
-          box-shadow: 0 16px 36px -4px rgba(59, 130, 246, 0.22);
+          box-shadow: 0 16px 36px -4px rgba(59, 130, 246, 0.18);
         }
 
         .kpi-border-hi {
