@@ -142,9 +142,51 @@ function checkAndLoadMasterKey() {
 // 3.2 Instant 0-second evaluation cache + Shift-level Question Media Bank (In-Memory + Async Disk Persistence)
 const EVAL_CACHE_FILE = path.join(__dirname, 'evaluations_cache.json');
 const QUESTION_BANK_FILE = path.join(__dirname, 'question_bank_cache.json');
+const QUESTION_SOLUTIONS_FILE = path.join(__dirname, 'question_solutions.json');
 const EVAL_CACHE_VERSION = 3; // Bump when evaluation payload format changes to purge stale entries
 let evaluationCache = new Map();
 let questionMediaBank = new Map();
+let questionSolutionsMap = new Map();
+
+function loadQuestionSolutions() {
+    try {
+        if (fs.existsSync(QUESTION_SOLUTIONS_FILE)) {
+            const rawSol = fs.readFileSync(QUESTION_SOLUTIONS_FILE, 'utf-8');
+            const parsed = JSON.parse(rawSol);
+            if (parsed && typeof parsed === 'object') {
+                questionSolutionsMap = new Map(Object.entries(parsed));
+                console.log(`[Solutions] Loaded ${questionSolutionsMap.size} verified question solutions into RAM.`);
+            }
+        }
+    } catch (e) {
+        console.error("[Solutions] Failed to load question_solutions.json:", e.message);
+    }
+}
+loadQuestionSolutions();
+
+function saveQuestionSolutionsToDisk() {
+    try {
+        const obj = Object.fromEntries(questionSolutionsMap);
+        fs.promises.writeFile(QUESTION_SOLUTIONS_FILE, JSON.stringify(obj, null, 2)).catch((e) => {
+            console.error("[Solutions] Disk save error:", e.message);
+        });
+    } catch (e) {}
+}
+
+function hydrateResultWithSolutions(resultData) {
+    if (!resultData?.subjects || questionSolutionsMap.size === 0) return resultData;
+    const updatedSubjects = {};
+    for (const [subName, subObj] of Object.entries(resultData.subjects)) {
+        const qs = Array.isArray(subObj?.questions)
+            ? subObj.questions.map((q) => {
+                const sol = questionSolutionsMap.get(String(q?.questionId || '').trim());
+                return sol ? { ...q, hasSolution: true, solution: sol } : q;
+            })
+            : [];
+        updatedSubjects[subName] = { ...subObj, questions: qs };
+    }
+    return { ...resultData, subjects: updatedSubjects };
+}
 
 function isFreshCacheEntry(entry) {
     return Boolean(entry && entry.cacheVersion === EVAL_CACHE_VERSION);
@@ -720,6 +762,7 @@ async function evaluateSheetTask(req, res, url, cleanUrl) {
                     storeMediaInQuestionBank(qId, isSectionB, media);
                     bankUpdated = true;
                 }
+                const bankedSolution = questionSolutionsMap.get(qId) || null;
                 const buildQuestionRecord = (status, marks, extra = {}) => ({
                     questionId: qId,
                     status,
@@ -731,6 +774,8 @@ async function evaluateSheetTask(req, res, url, cleanUrl) {
                     questionImgs: media.questionImgs,
                     questionText: media.questionText,
                     options: media.options,
+                    hasSolution: Boolean(bankedSolution),
+                    ...(bankedSolution ? { solution: bankedSolution } : {}),
                     ...extra
                 });
 
@@ -879,7 +924,7 @@ app.post('/api/evaluate-sheet', async (req, res) => {
     const cachedResult = evaluationCache.get(cleanUrl);
     if (isFreshCacheEntry(cachedResult)) {
         console.log(`[Cache Hit - 0s] Instant result served for: ${cleanUrl}`);
-        return res.json(cachedResult);
+        return res.json(hydrateResultWithSolutions(cachedResult));
     }
     if (evaluationCache.has(cleanUrl)) {
         evaluationCache.delete(cleanUrl);
@@ -994,6 +1039,86 @@ app.get('/api/visitor-count', async (req, res) => {
     }
 
     res.json({ count: visitorCount, counted: true });
+});
+
+// 9.5 Question Solution Retrieval + Optional On-Demand Gemini Vision Cache
+async function fetchImageAsInlinePart(imgUrl) {
+    if (!imgUrl || !/^https?:\/\//i.test(imgUrl)) return null;
+    const resp = await axios.get(imgUrl, { responseType: 'arraybuffer', timeout: 8000 });
+    const mimeType = resp.headers['content-type']?.split(';')[0] || 'image/png';
+    return {
+        inline_data: {
+            mime_type: mimeType,
+            data: Buffer.from(resp.data).toString('base64')
+        }
+    };
+}
+
+app.post('/api/generate-solution', async (req, res) => {
+    try {
+        const qId = String(req.body?.questionId || '').trim();
+        if (!qId) return res.status(400).json({ success: false, message: 'questionId is required' });
+
+        const existing = questionSolutionsMap.get(qId);
+        if (existing) {
+            return res.json({ success: true, cached: true, solution: existing });
+        }
+
+        const apiKey = process.env.GEMINI_API_KEY;
+        if (!apiKey) {
+            return res.status(404).json({
+                success: false,
+                message: 'Solution not pre-generated for this question yet.'
+            });
+        }
+
+        const banked = questionMediaBank.get(qId);
+        if (!banked) {
+            return res.status(404).json({ success: false, message: 'Question media not found in cache.' });
+        }
+
+        const keyInfo = MASTER_KEY_MAP[qId] || Object.entries(MASTER_KEY_MAP).find(([k]) => qId.includes(k) || k.includes(qId))?.[1];
+        const correctHint = Array.isArray(req.body?.correctKeys) && req.body.correctKeys.length > 0
+            ? req.body.correctKeys.join(' / ')
+            : (keyInfo?.keys?.join(' / ') || 'Unknown');
+
+        const parts = [{
+            text: `You are an expert JEE Main tutor. Solve this question carefully. The Official NTA Answer Key is: ${correctHint}. Return ONLY strict JSON with keys: "chapter" (short topic name), "shortMethod" (array of 2-3 concise lines for 30-sec trick/formula), and "fullSteps" (array of 3-5 clear step-by-step strings).`
+        }];
+
+        const stemImgs = Array.isArray(banked.questionImgs) && banked.questionImgs.length > 0
+            ? banked.questionImgs
+            : (banked.questionImg ? [banked.questionImg] : []);
+        for (const imgUrl of stemImgs.slice(0, 2)) {
+            const part = await fetchImageAsInlinePart(imgUrl);
+            if (part) parts.push(part);
+        }
+        if (banked.questionText) {
+            parts.push({ text: `Question Text: ${banked.questionText}` });
+        }
+
+        const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const gResp = await axios.post(geminiUrl, {
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+        }, { timeout: 25000 });
+
+        const rawJson = gResp.data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const parsed = JSON.parse(rawJson);
+        const solRecord = {
+            chapter: String(parsed.chapter || req.body?.subjectName || 'JEE Main Concept'),
+            shortMethod: Array.isArray(parsed.shortMethod) ? parsed.shortMethod : [String(parsed.shortMethod || '')],
+            fullSteps: Array.isArray(parsed.fullSteps) ? parsed.fullSteps : [String(parsed.fullSteps || '')],
+            verifiedKey: correctHint
+        };
+
+        questionSolutionsMap.set(qId, solRecord);
+        saveQuestionSolutionsToDisk();
+        return res.json({ success: true, cached: false, solution: solRecord });
+    } catch (err) {
+        console.error('[Solution Gen Error]', err.message);
+        return res.status(500).json({ success: false, message: 'Could not generate solution right now.' });
+    }
 });
 
 // 10. Render Cloud & Local Dynamic Port Binding
