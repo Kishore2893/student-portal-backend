@@ -6,7 +6,7 @@ import {
   EAPCET_PORTALS,
 } from './data/eapcetCollegesData';
 
-const PAGE_SIZE_OPTIONS = [10, 20, 50];
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 
 const getPaginationItems = (current, total) => {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
@@ -15,23 +15,13 @@ const getPaginationItems = (current, total) => {
   return [1, '...', current - 1, current, current + 1, '...', total];
 };
 
-const getBranchMatchBadge = (rankVal, ocCeiling, catFactor, gender) => {
-  if (!rankVal || rankVal <= 0) return null;
-  const genderFactor = gender === 'GIRLS' ? 1.15 : 1.0;
-  const estCutoff = Math.round(ocCeiling * catFactor * genderFactor);
-  if (rankVal <= estCutoff * 0.9) {
-    return { text: '✓ Safe Tier', bg: '#dcfce7', color: '#15803d', border: '#86efac', estCutoff };
-  }
-  if (rankVal <= estCutoff * 1.2) {
-    return { text: '⚡ Borderline', bg: '#fef3c7', color: '#b45309', border: '#fcd34d', estCutoff };
-  }
-  return { text: '✗ Reach Tier', bg: '#fee2e2', color: '#b91c1c', border: '#fca5a5', estCutoff };
-};
-
 export const EapcetMainBanner = ({ onOpenDirectory }) => {
+  const apInfo = EAPCET_PORTALS.AP;
+  const tgInfo = EAPCET_PORTALS.TG;
+
   const quickCards = [
     {
-      label: '🏛️ AP • Govt & Univ',
+      label: '🏛️ AP • Govt & Universities',
       title: 'AUCE, JNTUK, JNTUA, SVU',
       sub: '100% Convener • 75% EAPCET + 25% IPE',
       accent: '#0284c7',
@@ -39,15 +29,15 @@ export const EapcetMainBanner = ({ onOpenDirectory }) => {
       preset: { state: 'AP', type: 'Govt / Univ' },
     },
     {
-      label: '🏫 AP • Private / Auto',
-      title: 'GVP, VRSEC, RVRJC, SRKR+',
-      sub: '70% Cat-A + 30% Cat-B (JEE / EAPCET / IPE)',
+      label: `🏫 AP • All ${apInfo.officialColleges} Colleges`,
+      title: `${apInfo.officialSeats.toLocaleString('en-IN')} Official Seats`,
+      sub: `${apInfo.officialCourses} Branches • Official APSCHE Data`,
       accent: '#059669',
       labelColor: '#047857',
-      preset: { state: 'AP', type: 'Private Autonomous' },
+      preset: { state: 'AP', type: 'ALL' },
     },
     {
-      label: '🏯 TG • Govt & Univ',
+      label: '🏯 TG • Govt & Universities',
       title: 'OUCE, JNTUH, KUCE, Manthani',
       sub: '100% Convener • 100% EAPCET Marks',
       accent: '#7c3aed',
@@ -55,12 +45,12 @@ export const EapcetMainBanner = ({ onOpenDirectory }) => {
       preset: { state: 'TG', type: 'Govt / Univ' },
     },
     {
-      label: '🏢 TG • Private / Auto',
-      title: 'CBIT, Vasavi, VNRV, GRIET+',
-      sub: '70% Cat-A + 30% Cat-B (Mgmt / NRI / IPE)',
+      label: `🏢 TG • ${tgInfo.officialColleges} Counselling Colleges`,
+      title: `~${tgInfo.officialConvenerSeats.toLocaleString('en-IN')} Convener Seats`,
+      sub: `${tgInfo.listedCount} Featured Campuses + Official TGCHE Links`,
       accent: '#d97706',
       labelColor: '#b45309',
-      preset: { state: 'TG', type: 'Private Autonomous' },
+      preset: { state: 'TG', type: 'ALL' },
     },
   ];
 
@@ -138,17 +128,17 @@ export const EapcetMainBanner = ({ onOpenDirectory }) => {
           <div style={{ flex: 1, minWidth: '280px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
               <span style={{ background: '#e0f2fe', color: '#0369a1', border: '1px solid #bae6fd', padding: '4px 11px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, letterSpacing: '0.5px' }}>
-                STATE ENGINEERING COUNSELLING • APSCHE &amp; TGCHE PORTALS
+                STATE ENGINEERING COUNSELLING • OFFICIAL APSCHE &amp; TGCHE DATA
               </span>
               <span style={{ background: '#dc2626', color: '#ffffff', padding: '3px 9px', borderRadius: '999px', fontSize: '10px', fontWeight: 900 }}>
                 NEW • AP &amp; TELANGANA
               </span>
             </div>
             <h2 style={{ margin: 0, fontSize: '21px', fontWeight: 900, color: '#0f172a', lineHeight: 1.25 }}>
-              AP EAPCET &amp; TG EAPCET Engineering Colleges, Websites &amp; Seat Matrix
+              AP EAPCET ({apInfo.officialColleges}) &amp; TG EAPCET ({tgInfo.officialColleges}) Colleges, Websites &amp; Seats
             </h2>
             <p style={{ margin: '5px 0 0 0', fontSize: '13px', color: '#475569', fontWeight: 500, lineHeight: 1.45 }}>
-              Explore top AP ({EAPCET_PORTALS.AP.approxColleges}) &amp; Telangana ({EAPCET_PORTALS.TG.approxColleges}) Colleges with EAPCET Codes, Official Websites, Category/Gender Cutoffs, Cat-A/Cat-B (JEE/IPE) &amp; 6 Seat Pathways.
+              Browse all {apInfo.officialColleges} AP colleges ({apInfo.officialSeats.toLocaleString('en-IN')} official seats, fees &amp; courses from cap.apcfss.in) + verified TG colleges, Cat-A/Cat-B quotas &amp; 6 seat pathways.
             </p>
           </div>
 
@@ -186,60 +176,85 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
   const [quotaFilter, setQuotaFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Unified Predictor & Pathways Toggles inside the SAME page
-  const [showRankPredictor, setShowRankPredictor] = useState(false);
+  const [showEligibilityPanel, setShowEligibilityPanel] = useState(false);
   const [showPathways, setShowPathways] = useState(false);
-  const [rankInput, setRankInput] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('OC');
-  const [selectedGender, setSelectedGender] = useState('BOYS');
+  const [selectedGender, setSelectedGender] = useState('ALL');
   const [ipePercent, setIpePercent] = useState('');
+  const [eapcetMarks, setEapcetMarks] = useState('');
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const parsedRank = Number(rankInput) > 0 ? Number(rankInput) : 0;
-  const parsedIpe = Number(ipePercent) > 0 ? Math.min(100, Number(ipePercent)) : 0;
+  const parsedIpe = ipePercent !== '' ? Math.max(0, Math.min(100, Number(ipePercent))) : null;
+  const parsedMarks = eapcetMarks !== '' ? Math.max(0, Math.min(160, Number(eapcetMarks))) : null;
   const activeCatObj = EAPCET_CATEGORIES.find((c) => c.id === selectedCategory) || EAPCET_CATEGORIES[0];
+
+  const apCombinedScore = useMemo(() => {
+    if (parsedMarks === null || parsedIpe === null) return null;
+    return (0.75 * ((parsedMarks / 160) * 100) + 0.25 * parsedIpe).toFixed(2);
+  }, [parsedMarks, parsedIpe]);
+
+  const apCount = useMemo(() => EAPCET_COLLEGES.filter((c) => c.st === 'AP').length, []);
+  const tgCount = useMemo(() => EAPCET_COLLEGES.filter((c) => c.st === 'TG').length, []);
+
+  const collegeTypes = useMemo(() => {
+    const s = new Set();
+    EAPCET_COLLEGES.forEach((c) => {
+      if (stateFilter === 'ALL' || c.st === stateFilter) s.add(c.type);
+    });
+    return Array.from(s).sort((a, b) => a.localeCompare(b));
+  }, [stateFilter]);
 
   const districts = useMemo(() => {
     const s = new Set();
     EAPCET_COLLEGES.forEach((c) => {
-      if (stateFilter === 'ALL' || c.state === stateFilter) s.add(c.district);
+      if (stateFilter === 'ALL' || c.st === stateFilter) s.add(c.dist);
     });
     return Array.from(s).sort((a, b) => a.localeCompare(b));
   }, [stateFilter]);
 
   const branchOptions = useMemo(() => {
-    const s = new Set();
+    const map = new Map();
     EAPCET_COLLEGES.forEach((c) => {
-      if (stateFilter !== 'ALL' && c.state !== stateFilter) return;
-      c.branches.forEach((b) => s.add(`${b.code} — ${b.name}`));
+      if (stateFilter !== 'ALL' && c.st !== stateFilter) return;
+      c.b.forEach((br) => {
+        if (!map.has(br.c)) map.set(br.c, br.n);
+      });
     });
-    return Array.from(s).sort((a, b) => a.localeCompare(b));
+    return Array.from(map.entries())
+      .map(([c, n]) => ({ c, label: `${c} — ${n}` }))
+      .sort((a, b) => a.label.localeCompare(b.label));
   }, [stateFilter]);
 
   const filteredColleges = useMemo(() => {
     const qv = searchQuery.trim().toLowerCase();
     return EAPCET_COLLEGES.filter((c) => {
-      if (stateFilter !== 'ALL' && c.state !== stateFilter) return false;
+      if (stateFilter !== 'ALL' && c.st !== stateFilter) return false;
       if (typeFilter !== 'ALL' && c.type !== typeFilter) return false;
-      if (districtFilter !== 'ALL' && c.district !== districtFilter) return false;
-      if (quotaFilter === 'CATA_ONLY' && c.catBPct > 0) return false;
-      if (quotaFilter === 'CATB_MGMT' && c.catBPct === 0) return false;
-      if (showRankPredictor && selectedGender === 'BOYS' && c.womenOnly) return false;
+      if (districtFilter !== 'ALL' && c.dist !== districtFilter) return false;
+      if (quotaFilter === 'CATA_ONLY' && c.catB > 0) return false;
+      if (quotaFilter === 'CATB_MGMT' && c.catB === 0) return false;
+      if (quotaFilter === 'WOMEN' && c.coed !== 'GIRLS') return false;
+      if (selectedGender === 'BOYS' && c.coed === 'GIRLS') return false;
+      if (selectedGender === 'GIRLS_ONLY' && c.coed !== 'GIRLS') return false;
 
-      if (branchFilter !== 'ALL') {
-        const bCode = branchFilter.split(' — ')[0];
-        if (!c.branches.some((b) => b.code === bCode)) return false;
+      if (branchFilter !== 'ALL' && !c.b.some((br) => br.c === branchFilter)) {
+        return false;
       }
 
       if (qv) {
-        const hay = `${c.code} ${c.name} ${c.shortName} ${c.district} ${c.region} ${c.type} ${c.address}`.toLowerCase();
-        const bMatch = c.branches.some((b) => `${b.code} ${b.name}`.toLowerCase().includes(qv));
+        const hay = `${c.code} ${c.name} ${c.dist} ${c.reg} ${c.type} ${c.addr} ${c.affl}`.toLowerCase();
+        const bMatch = c.b.some((br) => `${br.c} ${br.n}`.toLowerCase().includes(qv));
         if (!hay.includes(qv) && !bMatch) return false;
       }
       return true;
     });
-  }, [stateFilter, typeFilter, districtFilter, branchFilter, quotaFilter, searchQuery, showRankPredictor, selectedGender]);
+  }, [stateFilter, typeFilter, districtFilter, branchFilter, quotaFilter, searchQuery, selectedGender]);
+
+  const totalMatchingSeats = useMemo(
+    () => filteredColleges.reduce((sum, c) => sum + (c.seats || 0), 0),
+    [filteredColleges]
+  );
 
   const totalCount = filteredColleges.length;
   const numericPageSize = pageSize === 'ALL' ? Math.max(1, totalCount) : pageSize;
@@ -256,10 +271,10 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
     setBranchFilter('ALL');
     setQuotaFilter('ALL');
     setSearchQuery('');
-    setRankInput('');
     setSelectedCategory('OC');
-    setSelectedGender('BOYS');
+    setSelectedGender('ALL');
     setIpePercent('');
+    setEapcetMarks('');
     setPageSize(10);
     setCurrentPage(1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -294,6 +309,18 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
           display: flex;
           flex-direction: column;
           gap: 6px;
+        }
+        .eapcet-hero-row {
+          background: linear-gradient(135deg, #0f172a 0%, #0f766e 56%, #0369a1 100%);
+          color: #ffffff;
+          padding: 12px 18px;
+          border-radius: 18px;
+          box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: nowrap;
+          gap: 12px;
         }
         .eapcet-filters-row2 {
           display: grid;
@@ -330,7 +357,7 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
         .eapcet-pill-btn {
           border: 1.5px solid #cbd5e1;
           border-radius: 9px;
-          padding: 6px 12px;
+          padding: 6px 11px;
           font-size: 12px;
           font-weight: 800;
           cursor: pointer;
@@ -365,21 +392,9 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
           border-collapse: collapse;
         }
         .eapcet-table th, .eapcet-table td {
-          padding: 6px 7px;
+          padding: 5px 7px;
           font-size: 11.5px;
           text-align: left;
-        }
-        .eapcet-hero-row {
-          background: linear-gradient(135deg, #0f172a 0%, #0f766e 56%, #0369a1 100%);
-          color: #ffffff;
-          padding: 12px 18px;
-          border-radius: 18px;
-          box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          flex-wrap: nowrap;
-          gap: 12px;
         }
         @media (max-width: 980px) {
           .eapcet-sticky-header { position: static; padding: 12px 0 8px; }
@@ -408,10 +423,10 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
               </button>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: '10px', fontWeight: 800, color: '#fde047', letterSpacing: '0.5px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  AP EAPCET (APSCHE) &amp; TG EAPCET (TGCHE) • COLLEGES, WEBSITES &amp; CUTOFF TIERS
+                  OFFICIAL AP ({apCount} COLLEGES • {EAPCET_PORTALS.AP.officialSeats.toLocaleString('en-IN')} SEATS) &amp; TG ({tgCount} FEATURED / 175 TOTAL)
                 </div>
                 <h1 style={{ margin: '1px 0 0', fontSize: '17px', fontWeight: 900, color: '#ffffff', lineHeight: 1.25 }}>
-                  AP &amp; Telangana Top Engineering Colleges ({EAPCET_COLLEGES.length} Featured + Official Portals)
+                  AP EAPCET &amp; TG EAPCET Engineering Colleges, Fees &amp; Websites
                 </h1>
               </div>
             </div>
@@ -419,10 +434,10 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
             <div style={{ display: 'flex', gap: '7px', flexShrink: 0, alignItems: 'center' }}>
               <button
                 type="button"
-                onClick={() => setShowRankPredictor((v) => !v)}
+                onClick={() => setShowEligibilityPanel((v) => !v)}
                 style={{
-                  background: showRankPredictor ? '#fde047' : 'rgba(255,255,255,0.16)',
-                  color: showRankPredictor ? '#0f172a' : '#ffffff',
+                  background: showEligibilityPanel ? '#fde047' : 'rgba(255,255,255,0.16)',
+                  color: showEligibilityPanel ? '#0f172a' : '#ffffff',
                   border: '1px solid rgba(255,255,255,0.38)',
                   padding: '7px 12px',
                   borderRadius: '9px',
@@ -432,7 +447,7 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
                   whiteSpace: 'nowrap',
                 }}
               >
-                {showRankPredictor ? '🎯 Hide Predictor' : '🎯 Rank & Gender'}
+                {showEligibilityPanel ? '🎯 Hide Eligibility' : '🎯 Score, Category & Gender'}
               </button>
               <button
                 type="button"
@@ -458,18 +473,19 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
           <div style={{ background: '#ffffff', border: '1.5px solid #cbd5e1', borderRadius: '15px', padding: '10px 16px', boxShadow: '0 6px 20px rgba(15, 23, 42, 0.05)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                <button type="button" className={`eapcet-pill-btn ${stateFilter === 'ALL' ? 'active' : ''}`} onClick={() => { setStateFilter('ALL'); setDistrictFilter('ALL'); setCurrentPage(1); }}>All (AP + TG)</button>
-                <button type="button" className={`eapcet-pill-btn ${stateFilter === 'AP' ? 'active' : ''}`} style={{ background: '#eff6ff', color: '#1d4ed8', borderColor: '#bfdbfe' }} onClick={() => { setStateFilter('AP'); setDistrictFilter('ALL'); setCurrentPage(1); }}>🏛️ AP EAPCET</button>
-                <button type="button" className={`eapcet-pill-btn ${stateFilter === 'TG' ? 'active' : ''}`} style={{ background: '#faf5ff', color: '#7e22ce', borderColor: '#e9d5ff' }} onClick={() => { setStateFilter('TG'); setDistrictFilter('ALL'); setCurrentPage(1); }}>🏯 TG EAPCET</button>
+                <button type="button" className={`eapcet-pill-btn ${stateFilter === 'ALL' ? 'active' : ''}`} onClick={() => { setStateFilter('ALL'); setDistrictFilter('ALL'); setTypeFilter('ALL'); setCurrentPage(1); }}>All ({EAPCET_COLLEGES.length})</button>
+                <button type="button" className={`eapcet-pill-btn ${stateFilter === 'AP' ? 'active' : ''}`} style={{ background: '#eff6ff', color: '#1d4ed8', borderColor: '#bfdbfe' }} onClick={() => { setStateFilter('AP'); setDistrictFilter('ALL'); setTypeFilter('ALL'); setCurrentPage(1); }}>🏛️ AP EAPCET ({apCount})</button>
+                <button type="button" className={`eapcet-pill-btn ${stateFilter === 'TG' ? 'active' : ''}`} style={{ background: '#faf5ff', color: '#7e22ce', borderColor: '#e9d5ff' }} onClick={() => { setStateFilter('TG'); setDistrictFilter('ALL'); setTypeFilter('ALL'); setCurrentPage(1); }}>🏯 TG EAPCET ({tgCount}/175)</button>
                 <button type="button" className={`eapcet-pill-btn ${quotaFilter === 'CATA_ONLY' ? 'active' : ''}`} style={{ background: '#f0fdf4', color: '#15803d', borderColor: '#bbf7d0' }} onClick={() => { setQuotaFilter(quotaFilter === 'CATA_ONLY' ? 'ALL' : 'CATA_ONLY'); setCurrentPage(1); }}>100% Govt/Univ</button>
                 <button type="button" className={`eapcet-pill-btn ${quotaFilter === 'CATB_MGMT' ? 'active' : ''}`} style={{ background: '#fffbeb', color: '#b45309', borderColor: '#fde68a' }} onClick={() => { setQuotaFilter(quotaFilter === 'CATB_MGMT' ? 'ALL' : 'CATB_MGMT'); setCurrentPage(1); }}>Has Cat-B (Mgmt/IPE)</button>
+                <button type="button" className={`eapcet-pill-btn ${quotaFilter === 'WOMEN' ? 'active' : ''}`} style={{ background: '#fdf2f8', color: '#be185d', borderColor: '#fbcfe8' }} onClick={() => { setQuotaFilter(quotaFilter === 'WOMEN' ? 'ALL' : 'WOMEN'); setCurrentPage(1); }}>👩 Women Campuses</button>
               </div>
 
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-                placeholder="🔍 Search college, code (CBIT, JNTH, AUCE), district..."
+                placeholder="🔍 Search college, code (AUCE, CBIT), district, branch..."
                 style={{ flex: '1 1 240px', maxWidth: '340px', padding: '7px 12px', borderRadius: '9px', border: '1.5px solid #cbd5e1', fontSize: '12.5px', fontWeight: 600, background: '#f8fafc' }}
               />
             </div>
@@ -486,10 +502,8 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>2. Type:</span>
                 <select value={typeFilter} onChange={(e) => { setTypeFilter(e.target.value); setCurrentPage(1); }} style={{ flex: 1, minWidth: 0, padding: '6px 9px', borderRadius: '8px', border: '1.5px solid #cbd5e1', fontSize: '12px', fontWeight: 600, background: '#f8fafc' }}>
-                  <option value="ALL">All College Types</option>
-                  <option value="Govt / Univ">Govt / State University</option>
-                  <option value="Private Autonomous">Private Autonomous</option>
-                  <option value="Minority / Private">Minority / Private</option>
+                  <option value="ALL">All Types ({collegeTypes.length})</option>
+                  {collegeTypes.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
               </div>
 
@@ -497,7 +511,7 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
                 <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#475569', whiteSpace: 'nowrap' }}>3. Branch:</span>
                 <select value={branchFilter} onChange={(e) => { setBranchFilter(e.target.value); setCurrentPage(1); }} style={{ flex: 1, minWidth: 0, padding: '6px 9px', borderRadius: '8px', border: '1.5px solid #cbd5e1', fontSize: '12px', fontWeight: 600, background: '#f8fafc' }}>
                   <option value="ALL">All Branches ({branchOptions.length})</option>
-                  {branchOptions.map((b) => <option key={b} value={b}>{b}</option>)}
+                  {branchOptions.map((b) => <option key={b.c} value={b.c}>{b.label}</option>)}
                 </select>
               </div>
 
@@ -506,66 +520,102 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
               </button>
             </div>
 
-            {showRankPredictor && (
-              <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '9px', display: 'flex', flexDirection: 'column', gap: '8px', background: '#f8fafc', padding: '10px 12px', borderRadius: '10px' }}>
+            {showEligibilityPanel && (
+              <div style={{ borderTop: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '8px', background: '#f8fafc', padding: '10px 12px', borderRadius: '10px' }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#0f172a' }}>
-                      Your EAPCET Rank:
+                      EAPCET Marks (/160):
                       <input
                         type="number"
-                        min="1"
-                        placeholder="e.g. 4500"
-                        value={rankInput}
-                        onChange={(e) => setRankInput(e.target.value)}
-                        style={{ marginLeft: '6px', width: '105px', padding: '4px 8px', borderRadius: '7px', border: '1.5px solid #3b82f6', fontWeight: 800, fontSize: '12px' }}
+                        min="0"
+                        max="160"
+                        placeholder="e.g. 95"
+                        value={eapcetMarks}
+                        onChange={(e) => setEapcetMarks(e.target.value)}
+                        style={{ marginLeft: '6px', width: '78px', padding: '4px 8px', borderRadius: '7px', border: '1.5px solid #3b82f6', fontWeight: 800, fontSize: '12px' }}
                       />
                     </label>
                     <label style={{ fontSize: '11.5px', fontWeight: 800, color: '#0f172a' }}>
-                      IPE MPC % (for Cat-B):
+                      IPE MPC % (/100):
                       <input
                         type="number"
-                        min="40"
+                        min="0"
                         max="100"
-                        placeholder="e.g. 95"
+                        placeholder="e.g. 92"
                         value={ipePercent}
                         onChange={(e) => setIpePercent(e.target.value)}
                         style={{ marginLeft: '6px', width: '78px', padding: '4px 8px', borderRadius: '7px', border: '1.5px solid #cbd5e1', fontWeight: 800, fontSize: '12px' }}
                       />
                     </label>
+                    {apCombinedScore !== null && (
+                      <span style={{ background: '#dcfce7', color: '#15803d', border: '1px solid #86efac', padding: '3px 9px', borderRadius: '999px', fontSize: '11px', fontWeight: 800 }}>
+                        AP Combined (75:25): {apCombinedScore}% • TG EAPCET: {parsedMarks}/160
+                      </span>
+                    )}
                   </div>
 
-                  <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#475569' }}>Gender (33.3% Quota):</span>
-                    <button type="button" onClick={() => setSelectedGender('BOYS')} style={{ padding: '4px 10px', borderRadius: '7px', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer', border: '1px solid #cbd5e1', background: selectedGender === 'BOYS' ? '#1d4ed8' : '#ffffff', color: selectedGender === 'BOYS' ? '#ffffff' : '#334155' }}>👦 Boys</button>
-                    <button type="button" onClick={() => setSelectedGender('GIRLS')} style={{ padding: '4px 10px', borderRadius: '7px', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer', border: '1px solid #cbd5e1', background: selectedGender === 'GIRLS' ? '#be185d' : '#ffffff', color: selectedGender === 'GIRLS' ? '#ffffff' : '#334155' }}>👧 Girls</button>
+                  <div style={{ display: 'flex', gap: '5px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#475569' }}>Gender:</span>
+                    {[
+                      { id: 'ALL', label: 'All Campuses' },
+                      { id: 'BOYS', label: '👦 Boys (Excl. Women-Only)' },
+                      { id: 'GIRLS_ONLY', label: '👧 Women-Only' },
+                    ].map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => { setSelectedGender(g.id); setCurrentPage(1); }}
+                        style={{
+                          padding: '4px 9px',
+                          borderRadius: '7px',
+                          fontSize: '11px',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                          border: '1px solid #cbd5e1',
+                          background: selectedGender === g.id ? (g.id === 'GIRLS_ONLY' ? '#be185d' : '#1d4ed8') : '#ffffff',
+                          color: selectedGender === g.id ? '#ffffff' : '#334155',
+                        }}
+                      >
+                        {g.label}
+                      </button>
+                    ))}
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', alignItems: 'center' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 800, color: '#475569', marginRight: '3px' }}>Category:</span>
-                  {EAPCET_CATEGORIES.map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setSelectedCategory(cat.id)}
-                      title={cat.note}
-                      style={{
-                        padding: '3px 9px',
-                        borderRadius: '999px',
-                        fontSize: '11px',
-                        fontWeight: 800,
-                        cursor: 'pointer',
-                        border: selectedCategory === cat.id ? '1px solid #1d4ed8' : '1px solid #cbd5e1',
-                        background: selectedCategory === cat.id ? '#1d4ed8' : '#ffffff',
-                        color: selectedCategory === cat.id ? '#ffffff' : '#334155',
-                      }}
-                    >
-                      {cat.label}
-                    </button>
-                  ))}
-                  <span style={{ fontSize: '11px', color: '#475569', fontWeight: 600, marginLeft: '6px' }}>
-                    • {activeCatObj.note}
+                <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#475569', marginRight: '3px' }}>Category:</span>
+                    {EAPCET_CATEGORIES.map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setSelectedCategory(cat.id)}
+                        title={cat.note}
+                        style={{
+                          padding: '3px 9px',
+                          borderRadius: '999px',
+                          fontSize: '11px',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                          border: selectedCategory === cat.id ? '1px solid #1d4ed8' : '1px solid #cbd5e1',
+                          background: selectedCategory === cat.id ? '#1d4ed8' : '#ffffff',
+                          color: selectedCategory === cat.id ? '#ffffff' : '#334155',
+                        }}
+                      >
+                        {cat.label}
+                      </button>
+                    ))}
+                    <span style={{ fontSize: '11px', color: parsedIpe !== null && parsedIpe < activeCatObj.minIpe ? '#dc2626' : '#047857', fontWeight: 700, marginLeft: '4px' }}>
+                      {parsedIpe !== null
+                        ? (parsedIpe >= activeCatObj.minIpe
+                          ? `✓ Eligible (${parsedIpe}% ≥ ${activeCatObj.minIpe}% min IPE MPC)`
+                          : `✗ Min ${activeCatObj.minIpe}% IPE MPC required for ${activeCatObj.label}`)
+                        : `• ${activeCatObj.note}`}
+                    </span>
+                  </div>
+                  <span style={{ fontSize: '10.5px', color: '#475569', fontWeight: 600 }}>
+                    For Official Last-Rank Cutoffs, check AP &amp; TG Portal links below ↘
                   </span>
                 </div>
               </div>
@@ -573,11 +623,12 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
 
             <div className="eapcet-note-pg-row">
               <div className="eapcet-note-text">
-                ℹ️ Official State Portals:{' '}
-                <a href={EAPCET_PORTALS.AP.url} target="_blank" rel="noopener noreferrer" style={{ color: '#0369a1', fontWeight: 800 }}>AP EAPCET ↗</a>
+                ℹ️ Official Data:{' '}
+                <a href={EAPCET_PORTALS.AP.capUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#0369a1', fontWeight: 800 }}>AP cap.apcfss.in ({apCount} Coll • {apInfoSeatsText(totalMatchingSeats, filteredColleges.length)}) ↗</a>
                 {' • '}
-                <a href={EAPCET_PORTALS.TG.url} target="_blank" rel="noopener noreferrer" style={{ color: '#6d28d9', fontWeight: 800 }}>TG EAPCET ↗</a>
-                {' • '}Showing {visibleColleges.length} of {filteredColleges.length} featured colleges (verify final phase cutoffs on official portals).
+                <a href={EAPCET_PORTALS.TG.tgcheUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#6d28d9', fontWeight: 800 }}>TGCHE ({EAPCET_PORTALS.TG.officialColleges} Coll) ↗</a>
+                {' • '}
+                <a href={EAPCET_PORTALS.TG.url} target="_blank" rel="noopener noreferrer" style={{ color: '#7c3aed', fontWeight: 800 }}>tgeapcet.nic.in ↗</a>
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
@@ -634,42 +685,60 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
           </div>
         )}
 
+        {/* Telangana Transparency Notice when viewing TG colleges */}
+        {stateFilter === 'TG' && (
+          <div style={{ background: '#faf5ff', border: '1px solid #d8b4fe', borderRadius: '12px', padding: '9px 14px', marginBottom: '10px', fontSize: '12px', color: '#581c87', fontWeight: 600 }}>
+            ℹ️ <b>TG EAPCET Notice:</b> Official counselling portal (<a href={EAPCET_PORTALS.TG.url} target="_blank" rel="noopener noreferrer" style={{ color: '#6d28d9', fontWeight: 800 }}>tgeapcet.nic.in</a>) is offline off-season (`503`). Per TGCHE records, <b>~175 colleges (~81,620 Phase-1 convener seats)</b> participate. Here we show <b>{tgCount} verified premier campuses</b> without guessed seat numbers.
+          </div>
+        )}
+
         {/* Colleges Grid */}
         <div className="eapcet-cards-grid">
           {visibleColleges.map((c) => {
-            const isTG = c.state === 'TG';
-            const stateLabel = isTG ? `Telangana • ${c.region} Region` : `Andhra Pradesh • ${c.region} Region`;
-            const isGovt = c.catBPct === 0;
-            const bCodeFilter = branchFilter !== 'ALL' ? branchFilter.split(' — ')[0] : null;
-            const shownBranches = bCodeFilter ? c.branches.filter((b) => b.code === bCodeFilter) : c.branches;
+            const isTG = c.st === 'TG';
+            const stateLabel = isTG ? `Telangana • ${c.reg}` : `Andhra Pradesh • ${c.reg}`;
+            const isGovt = c.catB === 0;
+            const shownBranches = branchFilter !== 'ALL' ? c.b.filter((br) => br.c === branchFilter) : c.b;
 
             return (
-              <div key={c.code} style={{ background: '#ffffff', border: '1.5px solid #cbd5e1', borderRadius: '16px', padding: '14px 16px', boxShadow: '0 4px 14px rgba(15, 23, 42, 0.04)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div key={`${c.st}-${c.code}`} style={{ background: '#ffffff', border: '1.5px solid #cbd5e1', borderRadius: '16px', padding: '14px 16px', boxShadow: '0 4px 14px rgba(15, 23, 42, 0.04)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <span style={{ background: '#0f172a', color: '#fde047', fontSize: '11px', fontWeight: 900, padding: '3px 8px', borderRadius: '7px' }}>CODE: {c.code}</span>
                     <span style={{ background: isTG ? '#faf5ff' : '#eff6ff', color: isTG ? '#7e22ce' : '#1d4ed8', border: `1px solid ${isTG ? '#e9d5ff' : '#bfdbfe'}`, fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px' }}>{stateLabel}</span>
                     <span style={{ background: isGovt ? '#eff6ff' : '#ecfdf5', color: isGovt ? '#1d4ed8' : '#047857', border: `1px solid ${isGovt ? '#bfdbfe' : '#a7f3d0'}`, fontSize: '10.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '999px' }}>{c.type}</span>
-                    {c.womenOnly && <span style={{ background: '#fdf2f8', color: '#be185d', border: '1px solid #fbcfe8', fontSize: '10px', fontWeight: 800, padding: '2px 7px', borderRadius: '999px' }}>Women Campus</span>}
+                    {c.coed === 'GIRLS' && <span style={{ background: '#fdf2f8', color: '#be185d', border: '1px solid #fbcfe8', fontSize: '10px', fontWeight: 800, padding: '2px 7px', borderRadius: '999px' }}>Women Only</span>}
+                    {c.min && c.min !== 'NA' && <span style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fde68a', fontSize: '10px', fontWeight: 800, padding: '2px 7px', borderRadius: '999px' }}>Minority: {c.min}</span>}
                   </div>
-                  <a href={c.website} target="_blank" rel="noopener noreferrer" style={{ fontSize: '11.5px', fontWeight: 800, color: '#0284c7', textDecoration: 'none' }}>
-                    🌐 {c.website.replace(/^https?:\/\/(www\.)?/, '')} ↗
-                  </a>
+                  {c.web ? (
+                    <a href={c.web} target="_blank" rel="noopener noreferrer" style={{ fontSize: '11.5px', fontWeight: 800, color: '#0284c7', textDecoration: 'none' }}>
+                      🌐 {c.web.replace(/^https?:\/\/(www\.)?/, '')} ↗
+                    </a>
+                  ) : (
+                    <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>Affl: {c.affl || 'State Univ'}</span>
+                  )}
                 </div>
 
-                <div>
-                  <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 900, color: '#0f172a' }}>{c.name}</h3>
-                  <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '2px' }}>📍 {c.address}</div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 900, color: '#0f172a' }}>{c.name}</h3>
+                    <div style={{ fontSize: '11.5px', color: '#475569', marginTop: '2px' }}>📍 {c.addr} ({c.dist})</div>
+                  </div>
+                  {c.seats !== null && (
+                    <span style={{ background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', padding: '3px 8px', borderRadius: '8px', fontSize: '11px', fontWeight: 800, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                      {c.seats.toLocaleString('en-IN')} Seats
+                    </span>
+                  )}
                 </div>
 
                 {/* Quota Split Strip */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '9px', padding: '5px 10px', fontSize: '11px', fontWeight: 700 }}>
-                  <span style={{ color: '#047857', whiteSpace: 'nowrap' }}>{c.catAPct}% Cat-A (Convener)</span>
+                  <span style={{ color: '#047857', whiteSpace: 'nowrap' }}>{c.catA}% Cat-A (Convener)</span>
                   <div style={{ flex: 1, height: '7px', borderRadius: '999px', background: '#fde68a', overflow: 'hidden' }}>
-                    <div style={{ width: `${c.catAPct}%`, height: '100%', background: '#059669' }} />
+                    <div style={{ width: `${c.catA}%`, height: '100%', background: '#059669' }} />
                   </div>
                   <span style={{ color: isGovt ? '#64748b' : '#b45309', whiteSpace: 'nowrap' }}>
-                    {isGovt ? '0% Mgmt' : `${c.catBPct}% Cat-B (JEE/EAPCET/IPE)`}
+                    {isGovt ? '0% Mgmt' : `${c.catB}% Cat-B (JEE/EAPCET/IPE)`}
                   </span>
                 </div>
 
@@ -680,45 +749,32 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
                       <tr>
                         <th>Branch</th>
                         <th>Program Name</th>
-                        <th style={{ textAlign: 'center' }}>Cat-A</th>
-                        {showRankPredictor && <th style={{ textAlign: 'center' }}>Est. Tier ({selectedCategory})</th>}
+                        <th style={{ textAlign: 'center' }}>Official Seats</th>
+                        <th style={{ textAlign: 'right' }}>Fee / Yr</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {shownBranches.map((br) => {
-                        const match = showRankPredictor && parsedRank > 0
-                          ? getBranchMatchBadge(parsedRank, br.ocCeiling, activeCatObj.factor, selectedGender)
-                          : null;
-                        return (
-                          <tr key={br.code} style={{ borderTop: '1px solid #f1f5f9' }}>
-                            <td>
-                              <span style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', padding: '1px 6px', borderRadius: '5px', fontWeight: 800, fontSize: '10.5px' }}>{br.code}</span>
-                            </td>
-                            <td style={{ fontWeight: 600, color: '#334155' }}>{br.name}</td>
-                            <td style={{ textAlign: 'center', fontWeight: 800, color: '#059669' }}>{br.catA}</td>
-                            {showRankPredictor && (
-                              <td style={{ textAlign: 'center' }}>
-                                {match ? (
-                                  <span style={{ background: match.bg, color: match.color, border: `1px solid ${match.border}`, padding: '2px 7px', borderRadius: '999px', fontSize: '10px', fontWeight: 800, whiteSpace: 'nowrap' }}>
-                                    {match.text}
-                                  </span>
-                                ) : (
-                                  <span style={{ fontSize: '10.5px', color: '#64748b', fontWeight: 700 }}>
-                                    ~{Math.round(br.ocCeiling * activeCatObj.factor * (selectedGender === 'GIRLS' ? 1.15 : 1)).toLocaleString('en-IN')}
-                                  </span>
-                                )}
-                              </td>
-                            )}
-                          </tr>
-                        );
-                      })}
+                      {shownBranches.map((br) => (
+                        <tr key={br.c} style={{ borderTop: '1px solid #f1f5f9' }}>
+                          <td>
+                            <span style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', padding: '1px 6px', borderRadius: '5px', fontWeight: 800, fontSize: '10.5px' }}>{br.c}</span>
+                          </td>
+                          <td style={{ fontWeight: 600, color: '#334155' }}>{br.n}</td>
+                          <td style={{ textAlign: 'center', fontWeight: 800, color: br.s !== null ? '#059669' : '#64748b' }}>
+                            {br.s !== null ? br.s : 'Cat-A Portal'}
+                          </td>
+                          <td style={{ textAlign: 'right', fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>
+                            {br.f && br.f > 0 ? `₹${br.f.toLocaleString('en-IN')}` : 'Govt / Portal'}
+                          </td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
                 </div>
 
-                {!isGovt && parsedIpe > 0 && (
+                {!isGovt && parsedIpe !== null && parsedIpe >= 45 && (
                   <div style={{ background: '#fffbeb', border: '1px dashed #f59e0b', borderRadius: '8px', padding: '5px 9px', fontSize: '11px', fontWeight: 700, color: '#92400e' }}>
-                    💼 Cat-B Management Eligible (Your IPE: {parsedIpe}% MPC • Priority: JEE Main → EAPCET → IPE %)
+                    💼 Eligible for 30% Cat-B Management Quota (Your IPE: {parsedIpe}% MPC • Priority: JEE Main → EAPCET → IPE %)
                   </div>
                 )}
               </div>
@@ -729,5 +785,9 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
     </div>
   );
 };
+
+function apInfoSeatsText(seats, count) {
+  return `${count} Shown${seats > 0 ? ` • ${seats.toLocaleString('en-IN')} Official AP Seats` : ''}`;
+}
 
 export default EapcetDirectoryPage;
