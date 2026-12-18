@@ -25,15 +25,15 @@ export const EAPCET_PORTALS = {
 };
 
 export const EAPCET_CATEGORIES = [
-  { id: 'OC', label: 'OC', minIpe: 45, note: 'Open Competition (Min 45% IPE MPC)' },
-  { id: 'EWS', label: 'EWS', minIpe: 45, note: '10% Economically Weaker Section Reservation' },
-  { id: 'BC-A', label: 'BC-A', minIpe: 40, note: '7% Backward Class A (Min 40% IPE MPC)' },
-  { id: 'BC-B', label: 'BC-B', minIpe: 40, note: '10% Backward Class B (Min 40% IPE MPC)' },
-  { id: 'BC-C', label: 'BC-C', minIpe: 40, note: '1% Backward Class C (Min 40% IPE MPC)' },
-  { id: 'BC-D', label: 'BC-D', minIpe: 40, note: '7% Backward Class D (Min 40% IPE MPC)' },
-  { id: 'BC-E', label: 'BC-E', minIpe: 40, note: '4% Backward Class E (Min 40% IPE MPC)' },
-  { id: 'SC', label: 'SC', minIpe: 40, note: '15% Scheduled Caste (Min 40% IPE MPC)' },
-  { id: 'ST', label: 'ST', minIpe: 40, note: 'Scheduled Tribe Reservation (Min 40% IPE MPC)' },
+  { id: 'OC', label: 'OC', apPct: 50, tgPct: 46, minIpe: 45, bg: '#eff6ff', border: '#bfdbfe', color: '#1d4ed8', note: 'Open Competition (50% AP / 46% TG • Min 45% IPE MPC)' },
+  { id: 'EWS', label: 'EWS', apPct: 10, tgPct: 10, minIpe: 45, bg: '#ecfeff', border: '#a5f3fc', color: '#0e7490', note: '10% Economically Weaker Section Quota (Min 45% IPE MPC)' },
+  { id: 'BC-A', label: 'BC-A', apPct: 7, tgPct: 7, minIpe: 40, bg: '#fffbeb', border: '#fde68a', color: '#b45309', note: '7% Backward Class A (Min 40% IPE MPC)' },
+  { id: 'BC-B', label: 'BC-B', apPct: 10, tgPct: 10, minIpe: 40, bg: '#fef3c7', border: '#fcd34d', color: '#92400e', note: '10% Backward Class B (Min 40% IPE MPC)' },
+  { id: 'BC-C', label: 'BC-C', apPct: 1, tgPct: 1, minIpe: 40, bg: '#ffedd5', border: '#fdba74', color: '#9a3412', note: '1% Backward Class C (Min 40% IPE MPC)' },
+  { id: 'BC-D', label: 'BC-D', apPct: 7, tgPct: 7, minIpe: 40, bg: '#fef9c3', border: '#fde047', color: '#854d0e', note: '7% Backward Class D (Min 40% IPE MPC)' },
+  { id: 'BC-E', label: 'BC-E', apPct: 4, tgPct: 4, minIpe: 40, bg: '#ecfccb', border: '#bef264', color: '#3f6212', note: '4% Backward Class E (Min 40% IPE MPC)' },
+  { id: 'SC', label: 'SC', apPct: 15, tgPct: 15, minIpe: 40, bg: '#f5f3ff', border: '#ddd6fe', color: '#6d28d9', note: '15% Scheduled Caste (Min 40% IPE MPC)' },
+  { id: 'ST', label: 'ST', apPct: 6, tgPct: 10, minIpe: 40, bg: '#fdf2f8', border: '#fbcfe8', color: '#be185d', note: '6% AP / 10% TG Scheduled Tribe (Min 40% IPE MPC)' },
 ];
 
 export const EAPCET_ADMISSION_PATHWAYS = [
