@@ -924,7 +924,7 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
             </div>
           )}
 
-          {/* Short Method & Step-by-Step Solution Breakdown */}
+          {/* Short Method & Step-by-Step Solution */}
           <div style={{
             background: isLight
               ? 'linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%)'
@@ -934,19 +934,31 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
             padding: '11px 13px',
             marginTop: '2px'
           }}>
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '8px',
-              flexWrap: 'wrap',
-              paddingBottom: activeSol ? '8px' : '0',
-              borderBottom: activeSol ? (isLight ? '1px solid #e0f2fe' : '1px solid #1e3a8a') : 'none',
-              marginBottom: activeSol ? '9px' : '0'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '13px', fontWeight: '900', color: isLight ? '#0f172a' : '#f8fafc' }}>
-                  💡 Solution &amp; Concept Breakdown
+            <style>{`
+              .sol-header-bar {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: nowrap;
+              }
+              @media (max-width: 760px) {
+                .sol-header-bar {
+                  flex-wrap: wrap;
+                }
+              }
+            `}</style>
+            <div
+              className="sol-header-bar"
+              style={{
+                paddingBottom: activeSol ? '8px' : '0',
+                borderBottom: activeSol ? (isLight ? '1px solid #e0f2fe' : '1px solid #1e3a8a') : 'none',
+                marginBottom: activeSol ? '9px' : '0'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'nowrap', flex: '1 1 0', minWidth: 0 }}>
+                <span style={{ fontSize: '12.5px', fontWeight: '900', color: isLight ? '#0f172a' : '#f8fafc', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                  💡 Solution &amp; Concept
                 </span>
                 {activeSol ? (
                   <>
@@ -956,34 +968,43 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
                       border: isLight ? '1px solid #86efac' : '1px solid #16a34a',
                       fontSize: '10px',
                       fontWeight: '800',
-                      padding: '2px 8px',
-                      borderRadius: '999px'
+                      padding: '2px 7px',
+                      borderRadius: '999px',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0
                     }}>
                       ✓ Verified with NTA Key
                     </span>
                     {activeSol.chapter && (
-                      <span style={{
-                        backgroundColor: isLight ? '#eff6ff' : 'rgba(37, 99, 235, 0.22)',
-                        color: isLight ? '#1d4ed8' : '#93c5fd',
-                        border: isLight ? '1px solid #bfdbfe' : '1px solid #3b82f6',
-                        fontSize: '10px',
-                        fontWeight: '700',
-                        padding: '2px 8px',
-                        borderRadius: '999px'
-                      }}>
+                      <span
+                        title={activeSol.chapter}
+                        style={{
+                          backgroundColor: isLight ? '#eff6ff' : 'rgba(37, 99, 235, 0.22)',
+                          color: isLight ? '#1d4ed8' : '#93c5fd',
+                          border: isLight ? '1px solid #bfdbfe' : '1px solid #3b82f6',
+                          fontSize: '10px',
+                          fontWeight: '700',
+                          padding: '2px 7px',
+                          borderRadius: '999px',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          minWidth: 0
+                        }}
+                      >
                         {activeSol.chapter}
                       </span>
                     )}
                   </>
                 ) : (
-                  <span style={{ fontSize: '11.5px', color: isLight ? '#475569' : '#94a3b8', fontWeight: '600' }}>
+                  <span style={{ fontSize: '11.5px', color: isLight ? '#475569' : '#94a3b8', fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {activeSolError || 'Pre-cached solutions appear instantly after NTA shift release.'}
                   </span>
                 )}
               </div>
 
               {activeSol ? (
-                <div style={{ display: 'inline-flex', backgroundColor: isLight ? '#e0f2fe' : '#0b1324', padding: '3px', borderRadius: '8px', gap: '3px', border: isLight ? '1px solid #bae6fd' : '1px solid #1e3a8a' }}>
+                <div style={{ display: 'inline-flex', flexShrink: 0, backgroundColor: isLight ? '#e0f2fe' : '#0b1324', padding: '3px', borderRadius: '8px', gap: '2px', border: isLight ? '1px solid #bae6fd' : '1px solid #1e3a8a' }}>
                   {[
                     { id: 'both', label: 'Both Side-by-Side' },
                     { id: 'short', label: '⚡ Short Only' },
@@ -996,12 +1017,13 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
                         type="button"
                         onClick={() => setSolViewMode(tab.id)}
                         style={{
-                          padding: '4px 9px',
+                          padding: '4px 8px',
                           borderRadius: '6px',
                           border: 'none',
                           cursor: 'pointer',
-                          fontSize: '11px',
+                          fontSize: '10.5px',
                           fontWeight: '800',
+                          whiteSpace: 'nowrap',
                           backgroundColor: isAct ? '#0284c7' : 'transparent',
                           color: isAct ? '#ffffff' : (isLight ? '#0369a1' : '#7dd3fc')
                         }}
@@ -1041,16 +1063,17 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
               }}>
                 {(solViewMode === 'both' || solViewMode === 'short') && (
                   <div style={{
-                    backgroundColor: isLight ? '#fffbeb' : 'rgba(245, 158, 11, 0.1)',
-                    border: isLight ? '1px solid #fde68a' : '1px solid rgba(245, 158, 11, 0.35)',
+                    backgroundColor: '#fffbeb',
+                    border: '1px solid #fcd34d',
                     borderLeft: '4px solid #f59e0b',
                     borderRadius: '9px',
-                    padding: '9px 11px'
+                    padding: '10px 12px',
+                    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)'
                   }}>
-                    <div style={{ fontSize: '10.5px', fontWeight: '900', color: isLight ? '#b45309' : '#fcd34d', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: '5px' }}>
+                    <div style={{ fontSize: '11px', fontWeight: '900', color: '#b45309', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: '5px' }}>
                       ⚡ 30-Sec Short Method / Formula
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', lineHeight: 1.48, color: isLight ? '#1e293b' : '#e2e8f0', fontWeight: '600' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12.5px', lineHeight: 1.55, color: '#0f172a', fontWeight: '600' }}>
                       {(activeSol.shortMethod || []).map((line, i) => (
                         <div key={i}>{line}</div>
                       ))}
@@ -1060,16 +1083,17 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
 
                 {(solViewMode === 'both' || solViewMode === 'full') && (
                   <div style={{
-                    backgroundColor: isLight ? '#ffffff' : 'rgba(15, 23, 42, 0.85)',
-                    border: isLight ? '1px solid #cbd5e1' : '1px solid #1e3a8a',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #cbd5e1',
                     borderLeft: '4px solid #10b981',
                     borderRadius: '9px',
-                    padding: '9px 11px'
+                    padding: '10px 12px',
+                    boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)'
                   }}>
-                    <div style={{ fontSize: '10.5px', fontWeight: '900', color: isLight ? '#047857' : '#6ee7b7', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: '5px' }}>
+                    <div style={{ fontSize: '11px', fontWeight: '900', color: '#047857', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: '5px' }}>
                       📝 Clear Step-by-Step Solution
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', lineHeight: 1.48, color: isLight ? '#334155' : '#e2e8f0', fontWeight: '500' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12.5px', lineHeight: 1.55, color: '#0f172a', fontWeight: '600' }}>
                       {(activeSol.fullSteps || []).map((step, i) => (
                         <div key={i}>{step}</div>
                       ))}
@@ -1887,6 +1911,14 @@ const FaqAccordion = () => {
     {
       q: "What is the difference between Gender-Neutral and Female-Only seats in JoSAA?",
       a: "Gender-Neutral (56,617 seats) is open to both Male and Female candidates (there is no separate Male-only quota in JoSAA). Female-Only (10,706 seats) includes dedicated and supernumerary seats reserved exclusively for Female candidates without reducing Gender-Neutral intake."
+    },
+    {
+      q: "Do Question-Wise results show Short Tricks and Step-by-Step Solutions?",
+      a: "Yes! Inside the Question Paper tab, click any question row to open the popup modal and view both a 30-Sec Short Method / Formula and a Clear Step-by-Step Solution verified against the official NTA key, with side-by-side or single-tab viewing."
+    },
+    {
+      q: "What is included in the AP & TG EAPCET Colleges Directory & Seat Pathways Guide?",
+      a: "You can browse AP EAPCET (APSCHE) and TG EAPCET (TGCHE) engineering colleges with EAPCET codes, official college websites, district/branch filters, 70% Cat-A Convener vs 30% Cat-B Management (JEE Main / EAPCET / IPE %) splits, Boys/Girls reservation cutoffs, and all 6 admission pathways (Convener, Cat-B/NRI, Spot, Sliding, ECET, and Minority/Univ tracks)."
     }
   ];
 
@@ -1898,7 +1930,9 @@ const FaqAccordion = () => {
     { icon: '🔍', accent: '#0284c7' },
     { icon: '👁️', accent: '#7c3aed' },
     { icon: '🏛️', accent: '#4338ca' },
-    { icon: '🎓', accent: '#db2777' }
+    { icon: '🎓', accent: '#db2777' },
+    { icon: '💡', accent: '#0ea5e9' },
+    { icon: '🗺️', accent: '#059669' }
   ];
 
   return (
@@ -1990,7 +2024,7 @@ const FaqAccordion = () => {
           Frequently Asked Questions (FAQs)
         </h2>
         <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#64748b', fontWeight: 600 }}>
-          Quick answers about JEE Main score calculation, question viewer &amp; JoSAA seat matrix
+          Quick answers about JEE Main scores, Question Solutions, JoSAA &amp; AP/TG EAPCET Colleges
         </p>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column' }}>
