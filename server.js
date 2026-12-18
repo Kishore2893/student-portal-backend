@@ -1121,6 +1121,219 @@ app.post('/api/generate-solution', async (req, res) => {
     }
 });
 
+// 9.6 Auto Live Sync for AP EAPCET (cap.apcfss.in) & TG EAPCET (tgeapcet.nic.in when portal opens)
+const EAPCET_SYNC_FILE = path.join(__dirname, 'eapcet_live_sync.json');
+const EAPCET_SYNC_TTL_MS = 60 * 60 * 1000; // Auto-refresh AP & TG portals every 1 hour
+let eapcetSyncCache = {
+    checkedAt: 0,
+    ap: { live: false, lastSyncedAt: null, colleges: [] },
+    tg: { live: false, lastSyncedAt: null, statusMessage: 'Checking portal status...', colleges: [] }
+};
+let eapcetSyncInFlight = null;
+
+try {
+    if (fs.existsSync(EAPCET_SYNC_FILE)) {
+        const diskSync = JSON.parse(fs.readFileSync(EAPCET_SYNC_FILE, 'utf-8'));
+        if (diskSync && typeof diskSync === 'object') {
+            eapcetSyncCache = { ...eapcetSyncCache, ...diskSync };
+        }
+    }
+} catch (e) {}
+
+const AP_TYPE_MAP = {
+    UNIV: 'Govt / Univ',
+    SS: 'Govt / Univ (SS)',
+    SF: 'Govt / Univ (SF)',
+    PU: 'Private University',
+    PVT: 'Private / Autonomous'
+};
+
+function cleanPortalWebsite(raw) {
+    const w = String(raw || '').trim();
+    if (!w || /^(na|nil|none|-|null)$/i.test(w)) return '';
+    if (/^https?:\/\//i.test(w)) return w;
+    return w.includes('.') ? `https://${w}` : '';
+}
+
+function toTitleClean(str) {
+    return String(str || '').trim().replace(/\s+/g, ' ');
+}
+
+function toTitleCase(str) {
+    return toTitleClean(str).toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+async function syncApEapcetPortal() {
+    try {
+        const resp = await axios.get('https://api.cap.apcfss.in/oamreadapi/oam-public/eapcet-clg-home-page-details', { timeout: 12000 });
+        const rows = Array.isArray(resp.data?.data) ? resp.data.data : [];
+        const parsed = [];
+        for (const r of rows) {
+            let cs = [];
+            try {
+                cs = typeof r.courses_offered_arr === 'string' ? JSON.parse(r.courses_offered_arr) : (r.courses_offered_arr || []);
+            } catch { cs = []; }
+            const engCs = cs.filter((c) => c && c.course_type !== 'PHA' && c.branch_code);
+            if (engCs.length === 0) continue;
+
+            const ctypeRaw = String(r.college_type || 'PVT').trim().toUpperCase();
+            const isGovt = ['UNIV', 'SS', 'SF'].includes(ctypeRaw);
+            const dist = toTitleCase(r.district_id || r.dist_code || 'Andhra Pradesh');
+            const parts = [r.address1, r.address2, r.address3, r.place]
+                .map(toTitleClean)
+                .filter((p) => p && !/^(na|nil)$/i.test(p));
+            const addr = Array.from(new Set(parts)).join(', ');
+
+            const branches = [];
+            let colSeats = 0;
+            for (const b of engCs) {
+                const seats = Number(b.total_seats || 0);
+                colSeats += seats;
+                branches.push({
+                    c: String(b.branch_code).trim(),
+                    n: toTitleCase(b.branch_name),
+                    s: seats
+                });
+            }
+
+            parsed.push({
+                code: String(r.inst_code || '').trim(),
+                st: 'AP',
+                name: toTitleClean(r.inst_name),
+                type: AP_TYPE_MAP[ctypeRaw] || 'Private / Autonomous',
+                reg: String(r.region || 'AU').trim(),
+                dist,
+                addr: dist && !addr.toLowerCase().includes(dist.toLowerCase()) ? (addr ? `${addr}, ${dist}` : dist) : addr,
+                web: cleanPortalWebsite(r.website),
+                coed: String(r.co_educ || 'COED').trim().toUpperCase(),
+                min: String(r.minority || 'NA').trim().toUpperCase(),
+                affl: toTitleClean(r.affiliated_to),
+                catA: isGovt ? 100 : 70,
+                catB: isGovt ? 0 : 30,
+                seats: colSeats,
+                b: branches
+            });
+        }
+        if (parsed.length > 0) {
+            parsed.sort((a, b) => a.name.localeCompare(b.name));
+            return { live: true, lastSyncedAt: new Date().toISOString(), colleges: parsed };
+        }
+    } catch (e) {
+        console.warn('[AP EAPCET Sync] Keeping offline cache:', e.message);
+    }
+    return null;
+}
+
+async function syncTgEapcetPortal() {
+    const candidateUrls = [
+        'https://tgeapcet.nic.in/new/collegelist.aspx',
+        'https://tgeapcet.nic.in/collegelist.aspx',
+        'https://tgeapcet.nic.in/'
+    ];
+    for (const portalUrl of candidateUrls) {
+        try {
+            const resp = await axios.get(portalUrl, {
+                timeout: 8000,
+                headers: { 'User-Agent': 'Mozilla/5.0' }
+            });
+            if (resp.status === 200 && typeof resp.data === 'string') {
+                const $ = cheerio.load(resp.data);
+                const parsedColleges = [];
+                $('table tr').each((_, tr) => {
+                    const cells = $(tr).find('td').map((__, td) => toTitleClean($(td).text())).get();
+                    if (cells.length < 3) return;
+                    const codeCell = cells.find((c) => /^[A-Z0-9]{3,6}$/.test(c) && !/^(COED|GOVT|UNIV|ALL)$/i.test(c));
+                    if (!codeCell) return;
+                    const nameCell = cells.find((c) => c !== codeCell && c.length > 8 && !/^\d+$/.test(c));
+                    if (!nameCell) return;
+
+                    const rowStr = cells.join(' ').toUpperCase();
+                    const isGovt = /\b(GOVT|UNIV|OUCE|JNTUH|KUCE)\b/.test(rowStr);
+                    const isGirls = /\b(GIRLS|WOMEN)\b/.test(rowStr);
+                    const distCell = cells.find((c) => c !== codeCell && c !== nameCell && c.length > 2 && c.length < 28 && !/^(COED|GIRLS|PVT|GOVT|UNIV|NA|OU|AU|SVU)$/i.test(c)) || 'Telangana';
+                    const webCell = cells.find((c) => /\.(ac\.in|edu\.in|org|com|in)$/i.test(c)) || '';
+
+                    parsedColleges.push({
+                        code: codeCell,
+                        st: 'TG',
+                        name: nameCell,
+                        type: isGovt ? 'Govt / Univ' : 'Private / Autonomous',
+                        reg: 'OU',
+                        dist: toTitleCase(distCell),
+                        addr: `${toTitleCase(distCell)}, Telangana`,
+                        web: cleanPortalWebsite(webCell),
+                        coed: isGirls ? 'GIRLS' : 'COED',
+                        min: /\bMIN\b|MUSLIM|CHRISTIAN/.test(rowStr) ? 'MIN' : 'NA',
+                        affl: 'TGCHE / JNTUH / OU',
+                        catA: isGovt ? 100 : 70,
+                        catB: isGovt ? 0 : 30,
+                        seats: null,
+                        b: [{ c: 'ALL', n: 'See Official TG EAPCET Portal Branches', s: null, f: null }]
+                    });
+                });
+
+                if (parsedColleges.length >= 20) {
+                    const unique = Array.from(new Map(parsedColleges.map((c) => [c.code, c])).values());
+                    unique.sort((a, b) => a.name.localeCompare(b.name));
+                    return {
+                        live: true,
+                        lastSyncedAt: new Date().toISOString(),
+                        statusMessage: `Live synced ${unique.length} colleges from tgeapcet.nic.in`,
+                        colleges: unique
+                    };
+                }
+            }
+        } catch (err) {
+            const status = err.response?.status;
+            if (status === 503) {
+                return {
+                    live: false,
+                    lastSyncedAt: eapcetSyncCache.tg?.lastSyncedAt || null,
+                    statusMessage: 'tgeapcet.nic.in offline (503) — Auto-Sync armed',
+                    colleges: eapcetSyncCache.tg?.colleges || []
+                };
+            }
+        }
+    }
+    return {
+        live: false,
+        lastSyncedAt: eapcetSyncCache.tg?.lastSyncedAt || null,
+        statusMessage: 'tgeapcet.nic.in not reachable yet — Auto-Sync armed',
+        colleges: eapcetSyncCache.tg?.colleges || []
+    };
+}
+
+async function runEapcetLiveSync(force = false) {
+    if (!force && eapcetSyncCache.checkedAt && (Date.now() - eapcetSyncCache.checkedAt < EAPCET_SYNC_TTL_MS)) {
+        return eapcetSyncCache;
+    }
+    if (eapcetSyncInFlight) return eapcetSyncInFlight;
+
+    eapcetSyncInFlight = (async () => {
+        try {
+            const [apRes, tgRes] = await Promise.all([syncApEapcetPortal(), syncTgEapcetPortal()]);
+            if (apRes) eapcetSyncCache.ap = apRes;
+            if (tgRes) eapcetSyncCache.tg = tgRes;
+            eapcetSyncCache.checkedAt = Date.now();
+            fs.promises.writeFile(EAPCET_SYNC_FILE, JSON.stringify(eapcetSyncCache)).catch(() => {});
+        } finally {
+            eapcetSyncInFlight = null;
+        }
+        return eapcetSyncCache;
+    })();
+    return eapcetSyncInFlight;
+}
+
+app.get('/api/eapcet-live-sync', async (req, res) => {
+    const force = req.query.refresh === '1';
+    const data = await runEapcetLiveSync(force);
+    res.json({ success: true, ...data });
+});
+
+// Background auto-sync check every 6 hours so tgeapcet.nic.in updates automatically as soon as it goes live
+setTimeout(() => { runEapcetLiveSync(false).catch(() => {}); }, 8000);
+setInterval(() => { runEapcetLiveSync(true).catch(() => {}); }, EAPCET_SYNC_TTL_MS);
+
 // 10. Render Cloud & Local Dynamic Port Binding
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`🚀 Server is running on port ${PORT}...`));
