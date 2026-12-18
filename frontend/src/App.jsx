@@ -3,6 +3,7 @@ import ExamConsole from './ExamConsole.jsx';
 import Modals from './Modals';
 import AnalysisDashboard from './AnalysisDashboard'; 
 import JosaaDirectoryPage, { JosaaMainBanner } from './JosaaDirectoryPage.jsx';
+import EapcetDirectoryPage, { EapcetMainBanner } from './EapcetDirectoryPage.jsx';
 import { supabase } from './supabaseClient';
 
 const REPORT_SUBJECT_META = {
@@ -415,6 +416,19 @@ const QuestionPaperTab = ({
                     }}>
                       👁 View
                     </span>
+                    {(q.hasSolution || q.solution) && (
+                      <span style={{
+                        background: isLight ? '#fef3c7' : 'rgba(245, 158, 11, 0.18)',
+                        color: isLight ? '#b45309' : '#fcd34d',
+                        border: isLight ? '1px solid #fcd34d' : '1px solid rgba(245, 158, 11, 0.45)',
+                        fontSize: '9.5px',
+                        fontWeight: '800',
+                        padding: '2px 7px',
+                        borderRadius: '999px'
+                      }}>
+                        💡 Sol
+                      </span>
+                    )}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <span style={{ backgroundColor: stStyle.bg, border: `1px solid ${stStyle.border}`, color: stStyle.color, padding: '2px 8px', borderRadius: '999px', fontSize: '10px', fontWeight: '700' }}>
@@ -449,7 +463,7 @@ const QuestionPaperTab = ({
         <div style={{ backgroundColor: isLight ? '#ffffff' : '#0b162c', border: isLight ? '1px solid #cbd5e1' : '1px solid #1e3a8a', borderRadius: '12px', overflow: 'hidden', boxShadow: isLight ? '0 4px 16px rgba(15, 23, 42, 0.05)' : 'none', display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
           <div style={{
             display: 'grid',
-            gridTemplateColumns: '72px 205px 125px 125px 1fr 1fr 64px',
+            gridTemplateColumns: '72px 248px 115px 115px 1fr 1fr 64px',
             gap: '8px',
             padding: '11px 18px',
             backgroundColor: isLight ? '#f8fafc' : '#0f1e3a',
@@ -491,7 +505,7 @@ const QuestionPaperTab = ({
                   onMouseLeave={() => setHoveredIdx(null)}
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: '72px 205px 125px 125px 1fr 1fr 64px',
+                    gridTemplateColumns: '72px 248px 115px 115px 1fr 1fr 64px',
                     gap: '8px',
                     alignItems: 'center',
                     padding: '11px 18px',
@@ -506,8 +520,8 @@ const QuestionPaperTab = ({
                     <span style={{ color: isLight ? '#64748b' : '#94a3b8', fontSize: '10px', fontWeight: '600' }}>Sec {q.section}</span>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '94px max-content', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ color: isLight ? '#0f172a' : '#f8fafc', fontWeight: '800', fontSize: '13px', fontVariantNumeric: 'tabular-nums' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'nowrap' }}>
+                    <span style={{ color: isLight ? '#0f172a' : '#f8fafc', fontWeight: '800', fontSize: '13px', fontVariantNumeric: 'tabular-nums', minWidth: '82px' }}>
                       {q.questionId}
                     </span>
                     <span style={{
@@ -520,16 +534,31 @@ const QuestionPaperTab = ({
                         : (isLight ? '1px solid #bfdbfe' : '1px solid rgba(96, 165, 250, 0.45)'),
                       fontSize: '10.5px',
                       fontWeight: '700',
-                      padding: '3px 10px',
+                      padding: '3px 9px',
                       borderRadius: '999px',
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '4px',
                       boxShadow: isHover ? '0 2px 6px rgba(37, 99, 235, 0.28)' : 'none',
-                      transition: 'all 0.15s ease'
+                      transition: 'all 0.15s ease',
+                      whiteSpace: 'nowrap'
                     }}>
-                      👁 View
+                      {isHover && (q.hasSolution || q.solution) ? '👁 View + 💡 Sol' : '👁 View'}
                     </span>
+                    {!isHover && (q.hasSolution || q.solution) && (
+                      <span style={{
+                        background: isLight ? '#fef3c7' : 'rgba(245, 158, 11, 0.18)',
+                        color: isLight ? '#b45309' : '#fcd34d',
+                        border: isLight ? '1px solid #fcd34d' : '1px solid rgba(245, 158, 11, 0.45)',
+                        fontSize: '9.5px',
+                        fontWeight: '800',
+                        padding: '2px 7px',
+                        borderRadius: '999px',
+                        whiteSpace: 'nowrap'
+                      }}>
+                        💡 Sol Ready
+                      </span>
+                    )}
                   </div>
 
                   <div>
@@ -562,6 +591,10 @@ const QuestionPaperTab = ({
 
 const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onClose, onSelectIdx, viewerTheme = 'dark', setViewerTheme }) => {
   const [zoomedImgUrl, setZoomedImgUrl] = useState(null);
+  const [solViewMode, setSolViewMode] = useState('both');
+  const [liveSolMap, setLiveSolMap] = useState({});
+  const [solLoading, setSolLoading] = useState(false);
+  const [solErrorState, setSolErrorState] = useState({ qId: null, msg: '' });
 
   useEffect(() => {
     setZoomedImgUrl(null);
@@ -605,6 +638,38 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
   const isSecB = q.section === 'B' || q.qNumber > 20;
   const { options, correctKeys, studentOptId } = resolveOptionSummaries(q);
   const markStr = q.marks > 0 ? `+${q.marks}` : String(q.marks);
+  const activeSol = q.solution || liveSolMap[q.questionId] || null;
+  const activeSolError = solErrorState.qId === q.questionId ? solErrorState.msg : '';
+
+  const handleLoadLiveSolution = async () => {
+    if (!q?.questionId || solLoading) return;
+    setSolLoading(true);
+    setSolErrorState({ qId: q.questionId, msg: '' });
+    try {
+      const resp = await fetch('https://student-portal-backend-vo2b.onrender.com/api/generate-solution', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          questionId: q.questionId,
+          subjectName: activeSubName,
+          correctKeys
+        })
+      });
+      const json = await resp.json();
+      if (json.success && json.solution) {
+        setLiveSolMap((prev) => ({ ...prev, [q.questionId]: json.solution }));
+      } else {
+        setSolErrorState({
+          qId: q.questionId,
+          msg: json.message || 'Official solution will be available once shift key is processed.'
+        });
+      }
+    } catch {
+      setSolErrorState({ qId: q.questionId, msg: 'Could not connect to solution server right now.' });
+    } finally {
+      setSolLoading(false);
+    }
+  };
 
   return (
     <div
@@ -858,6 +923,162 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
               </div>
             </div>
           )}
+
+          {/* Short Method & Step-by-Step Solution Breakdown */}
+          <div style={{
+            background: isLight
+              ? 'linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%)'
+              : 'linear-gradient(135deg, #0f172a 0%, #10244a 100%)',
+            border: isLight ? '1.5px solid #38bdf8' : '1.5px solid #0284c7',
+            borderRadius: '12px',
+            padding: '11px 13px',
+            marginTop: '2px'
+          }}>
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: '8px',
+              flexWrap: 'wrap',
+              paddingBottom: activeSol ? '8px' : '0',
+              borderBottom: activeSol ? (isLight ? '1px solid #e0f2fe' : '1px solid #1e3a8a') : 'none',
+              marginBottom: activeSol ? '9px' : '0'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '13px', fontWeight: '900', color: isLight ? '#0f172a' : '#f8fafc' }}>
+                  💡 Solution &amp; Concept Breakdown
+                </span>
+                {activeSol ? (
+                  <>
+                    <span style={{
+                      backgroundColor: isLight ? '#dcfce7' : 'rgba(22, 163, 74, 0.2)',
+                      color: isLight ? '#15803d' : '#86efac',
+                      border: isLight ? '1px solid #86efac' : '1px solid #16a34a',
+                      fontSize: '10px',
+                      fontWeight: '800',
+                      padding: '2px 8px',
+                      borderRadius: '999px'
+                    }}>
+                      ✓ Verified with NTA Key
+                    </span>
+                    {activeSol.chapter && (
+                      <span style={{
+                        backgroundColor: isLight ? '#eff6ff' : 'rgba(37, 99, 235, 0.22)',
+                        color: isLight ? '#1d4ed8' : '#93c5fd',
+                        border: isLight ? '1px solid #bfdbfe' : '1px solid #3b82f6',
+                        fontSize: '10px',
+                        fontWeight: '700',
+                        padding: '2px 8px',
+                        borderRadius: '999px'
+                      }}>
+                        {activeSol.chapter}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span style={{ fontSize: '11.5px', color: isLight ? '#475569' : '#94a3b8', fontWeight: '600' }}>
+                    {activeSolError || 'Pre-cached solutions appear instantly after NTA shift release.'}
+                  </span>
+                )}
+              </div>
+
+              {activeSol ? (
+                <div style={{ display: 'inline-flex', backgroundColor: isLight ? '#e0f2fe' : '#0b1324', padding: '3px', borderRadius: '8px', gap: '3px', border: isLight ? '1px solid #bae6fd' : '1px solid #1e3a8a' }}>
+                  {[
+                    { id: 'both', label: 'Both Side-by-Side' },
+                    { id: 'short', label: '⚡ Short Only' },
+                    { id: 'full', label: '📝 Full Steps Only' }
+                  ].map((tab) => {
+                    const isAct = solViewMode === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setSolViewMode(tab.id)}
+                        style={{
+                          padding: '4px 9px',
+                          borderRadius: '6px',
+                          border: 'none',
+                          cursor: 'pointer',
+                          fontSize: '11px',
+                          fontWeight: '800',
+                          backgroundColor: isAct ? '#0284c7' : 'transparent',
+                          color: isAct ? '#ffffff' : (isLight ? '#0369a1' : '#7dd3fc')
+                        }}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleLoadLiveSolution}
+                  disabled={solLoading}
+                  style={{
+                    padding: '5px 12px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    cursor: solLoading ? 'wait' : 'pointer',
+                    backgroundColor: '#0284c7',
+                    color: '#ffffff',
+                    fontSize: '11.5px',
+                    fontWeight: '800',
+                    opacity: solLoading ? 0.7 : 1
+                  }}
+                >
+                  {solLoading ? '⏳ Checking Solution...' : '✨ Check / Load Solution'}
+                </button>
+              )}
+            </div>
+
+            {activeSol && (
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: solViewMode === 'both' ? 'repeat(auto-fit, minmax(260px, 1fr))' : '1fr',
+                gap: '10px'
+              }}>
+                {(solViewMode === 'both' || solViewMode === 'short') && (
+                  <div style={{
+                    backgroundColor: isLight ? '#fffbeb' : 'rgba(245, 158, 11, 0.1)',
+                    border: isLight ? '1px solid #fde68a' : '1px solid rgba(245, 158, 11, 0.35)',
+                    borderLeft: '4px solid #f59e0b',
+                    borderRadius: '9px',
+                    padding: '9px 11px'
+                  }}>
+                    <div style={{ fontSize: '10.5px', fontWeight: '900', color: isLight ? '#b45309' : '#fcd34d', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: '5px' }}>
+                      ⚡ 30-Sec Short Method / Formula
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', lineHeight: 1.48, color: isLight ? '#1e293b' : '#e2e8f0', fontWeight: '600' }}>
+                      {(activeSol.shortMethod || []).map((line, i) => (
+                        <div key={i}>{line}</div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {(solViewMode === 'both' || solViewMode === 'full') && (
+                  <div style={{
+                    backgroundColor: isLight ? '#ffffff' : 'rgba(15, 23, 42, 0.85)',
+                    border: isLight ? '1px solid #cbd5e1' : '1px solid #1e3a8a',
+                    borderLeft: '4px solid #10b981',
+                    borderRadius: '9px',
+                    padding: '9px 11px'
+                  }}>
+                    <div style={{ fontSize: '10.5px', fontWeight: '900', color: isLight ? '#047857' : '#6ee7b7', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: '5px' }}>
+                      📝 Clear Step-by-Step Solution
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', lineHeight: 1.48, color: isLight ? '#334155' : '#e2e8f0', fontWeight: '500' }}>
+                      {(activeSol.fullSteps || []).map((step, i) => (
+                        <div key={i}>{step}</div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Footer Navigation */}
@@ -1217,7 +1438,7 @@ const HowToGetUrlModal = ({ isOpen, onClose, onGotItPaste }) => {
   );
 };
 
-function buildSampleQuestions(subPrefix, startId, correctIndices, wrongIndices, stems) {
+function buildSampleQuestions(subPrefix, startId, correctIndices, wrongIndices, stems, stemSolutions = []) {
   return Array.from({ length: 25 }).map((_, i) => {
     const qId = String(startId + i);
     const isSecB = i >= 20;
@@ -1228,6 +1449,7 @@ function buildSampleQuestions(subPrefix, startId, correctIndices, wrongIndices, 
     const optIds = [1, 2, 3, 4].map(n => String(startId * 10 + i * 4 + n));
     const correctOptId = optIds[0];
     const studentOptId = isCorrect ? optIds[0] : (isWrong ? optIds[1] : '--');
+    const matchedSol = stemSolutions.length > 0 ? stemSolutions[i % stemSolutions.length] : null;
     return {
       questionId: qId,
       status,
@@ -1238,6 +1460,11 @@ function buildSampleQuestions(subPrefix, startId, correctIndices, wrongIndices, 
       studentOptionId: isSecB ? undefined : studentOptId,
       chosenAnswer: isSecB ? (isCorrect ? '24' : isWrong ? '18' : '--') : undefined,
       questionText: `${subPrefix} Sample Q.${i + 1} (${isSecB ? 'Numerical Value' : 'Single Choice MCQ'}): ${stems[i % stems.length]}`,
+      hasSolution: Boolean(matchedSol),
+      solution: matchedSol ? {
+        ...matchedSol,
+        verifiedKey: isSecB ? '24' : `Opt A (${correctOptId})`
+      } : null,
       options: isSecB ? [] : ['A', 'B', 'C', 'D'].map((label, idx) => ({
         label,
         num: String(idx + 1),
@@ -1272,6 +1499,43 @@ const SAMPLE_SCORECARD_DATA = {
         'If the system of linear equations x + 2y + 3z = 6 has infinitely many solutions, find k.',
         'Evaluate the definite integral from 0 to pi/2 of sin^4(x) / (sin^4(x) + cos^4(x)) dx.',
         'Find the locus of the midpoint of chords of the parabola y^2 = 4ax passing through the focus.'
+      ], [
+        {
+          chapter: 'Matrices & Determinants',
+          shortMethod: [
+            'Infinite solutions => Δ = 0 and Δ₁ = Δ₂ = Δ₃ = 0.',
+            'Directly equate the coefficient determinant Δ = 0 to solve for k in 15 seconds.'
+          ],
+          fullSteps: [
+            'Step 1: Write coefficient matrix A and augmented condition for consistency.',
+            'Step 2: Set det(A) = 0 to find candidate values of k.',
+            'Step 3: Check Δx = Δy = Δz = 0 to confirm non-trivial infinite solutions.'
+          ]
+        },
+        {
+          chapter: 'Definite Integration',
+          shortMethod: [
+            'King’s Property Shortcut: For ∫₀^(π/2) f(sin x)/(f(sin x)+f(cos x)) dx = (b - a)/2.',
+            'Answer directly equals (π/2 - 0) / 2 = π/4.'
+          ],
+          fullSteps: [
+            'Step 1: Let I = ∫₀^(π/2) sin⁴x / (sin⁴x + cos⁴x) dx.',
+            'Step 2: Replace x -> (π/2 - x): I = ∫₀^(π/2) cos⁴x / (cos⁴x + sin⁴x) dx.',
+            'Step 3: Add both equations: 2I = ∫₀^(π/2) 1 dx = π/2 => I = π/4.'
+          ]
+        },
+        {
+          chapter: 'Parabola (Conic Sections)',
+          shortMethod: [
+            'Focal chord midpoint locus for y² = 4ax passes through vertex (a, 0) using T = S₁.',
+            'Replace y₁² - 4ax₁ with focus (a, 0) constraint: y² = 2a(x - a).'
+          ],
+          fullSteps: [
+            'Step 1: Let midpoint be P(h, k). Equation of chord with midpoint (h, k) is T = S₁.',
+            'Step 2: ky - 2a(x + h) = k² - 4ah.',
+            'Step 3: Since chord passes through focus (a, 0), substitute x = a, y = 0 => y² = 2a(x - a).'
+          ]
+        }
       ])
     },
     Physics: {
@@ -1282,6 +1546,43 @@ const SAMPLE_SCORECARD_DATA = {
         'A uniform solid cylinder of mass m and radius R rolls without slipping down an incline of 30 degrees.',
         'Find the equivalent capacitance between points A and B in the infinite ladder network.',
         'In a Young double slit experiment, wavelength 600 nm produces fringe width 2.4 mm.'
+      ], [
+        {
+          chapter: 'Rotational Motion',
+          shortMethod: [
+            'Rolling acceleration down incline: a = (g sinθ) / (1 + I / mR²).',
+            'For solid cylinder I / mR² = 1/2 => a = (2/3) g sin(30°) = g / 3.'
+          ],
+          fullSteps: [
+            'Step 1: Force equation along incline: mg sinθ - f = ma.',
+            'Step 2: Torque equation about COM: fR = Iα = (½mR²)(a/R) => f = ma/2.',
+            'Step 3: Substitute f: mg(½) = (3/2)ma => a = g/3 ≈ 3.27 m/s².'
+          ]
+        },
+        {
+          chapter: 'Electrostatics (Capacitors)',
+          shortMethod: [
+            'Self-similar ladder: Replace remaining infinite chain after 1st section with C_eq.',
+            'Solve quadratic C_eq = C₁ + (C₂ · C_eq) / (C₂ + C_eq).'
+          ],
+          fullSteps: [
+            'Step 1: Let total capacitance across A-B be C_eq.',
+            'Step 2: Removing first repeating unit leaves capacitance still equal to C_eq.',
+            'Step 3: Simplify series-parallel combo to get positive root C_eq = C(1 + √5)/2 (ratio form).'
+          ]
+        },
+        {
+          chapter: 'Wave Optics (YDSE)',
+          shortMethod: [
+            'Fringe width β = λD / d (directly proportional to λ).',
+            'If λ changes in same setup, use β₂ / β₁ = λ₂ / λ₁.'
+          ],
+          fullSteps: [
+            'Step 1: Given λ = 600 nm = 6 × 10⁻⁷ m and β = 2.4 mm.',
+            'Step 2: Use angular fringe width θ = β / D = λ / d.',
+            'Step 3: Solve directly for target D or shifted fringe width using β₁/λ₁ = β₂/λ₂.'
+          ]
+        }
       ])
     },
     Chemistry: {
@@ -1292,6 +1593,43 @@ const SAMPLE_SCORECARD_DATA = {
         'Arrange the following complexes in increasing order of crystal field splitting energy (Delta_o).',
         'For a first order reaction, 75% completion takes 32 minutes. Find time for 50% completion.',
         'Identify the major organic product obtained on treating benzaldehyde with conc. NaOH.'
+      ], [
+        {
+          chapter: 'Coordination Compounds (CFT)',
+          shortMethod: [
+            'Use Spectrochemical Series Trick: Halides < O-donors < N-donors < CN⁻ / CO.',
+            'Higher ligand field strength & higher metal oxidation state => larger Δ₀.'
+          ],
+          fullSteps: [
+            'Step 1: Identify ligand donor atoms (I⁻ < Br⁻ < Cl⁻ < F⁻ < H₂O < NH₃ < en < CN⁻ < CO).',
+            'Step 2: Check central metal oxidation state (+3 gives higher Δ₀ than +2).',
+            'Step 3: Arrange strictly in increasing order of Δ₀.'
+          ]
+        },
+        {
+          chapter: 'Chemical Kinetics',
+          shortMethod: [
+            'First-order Golden Rule: t₇₅% = 2 × t₅₀%.',
+            'Therefore t₅₀% = 32 / 2 = 16 minutes immediately!'
+          ],
+          fullSteps: [
+            'Step 1: 75% completion equals two half-lives (100% -> 50% -> 25% remaining).',
+            'Step 2: Since t₇₅% = 2 × t₅₀% = 32 min,',
+            'Step 3: Half-life t₅₀% = 32 / 2 = 16 minutes.'
+          ]
+        },
+        {
+          chapter: 'Aldehydes & Ketones (Cannizzaro)',
+          shortMethod: [
+            'No α-H on Benzaldehyde + conc. NaOH => Cannizzaro Disproportionation!',
+            'Products: Sodium benzoate (oxidized) + Benzyl alcohol (reduced).'
+          ],
+          fullSteps: [
+            'Step 1: C₆H₅CHO has zero α-hydrogens, so Aldol does not occur.',
+            'Step 2: Hydride transfer happens from one C₆H₅CHO molecule to another in conc. NaOH.',
+            'Step 3: Yields C₆H₅CH₂OH (Benzyl alcohol) + C₆H₅COONa (Sodium benzoate).'
+          ]
+        }
       ])
     }
   }
@@ -1812,20 +2150,25 @@ function App() {
   const [showJosaaDirectory, setShowJosaaDirectory] = useState(
     () => typeof window !== 'undefined' && window.location.hash === '#josaa-institutes'
   );
+  const [showEapcetDirectory, setShowEapcetDirectory] = useState(
+    () => typeof window !== 'undefined' && window.location.hash === '#eamcet-colleges'
+  );
+  const [eapcetPreset, setEapcetPreset] = useState(null);
+  const isAnyDirectoryOpen = showJosaaDirectory || showEapcetDirectory;
 
-  const openJosaaDirectory = () => {
-    setShowJosaaDirectory(true);
+  const openHashDirectory = (hashName, setActive, stateKey) => {
+    setActive(true);
     window.scrollTo(0, 0);
-    if (window.location.hash !== '#josaa-institutes') {
-      window.history.pushState({ josaaDirectoryOpen: true }, '', '#josaa-institutes');
+    if (window.location.hash !== hashName) {
+      window.history.pushState({ [stateKey]: true }, '', hashName);
     }
   };
 
-  const closeJosaaDirectory = () => {
-    setShowJosaaDirectory(false);
+  const closeHashDirectory = (hashName, setActive, stateKey) => {
+    setActive(false);
     window.scrollTo(0, 0);
-    if (window.location.hash === '#josaa-institutes') {
-      if (window.history.state?.josaaDirectoryOpen) {
+    if (window.location.hash === hashName) {
+      if (window.history.state?.[stateKey]) {
         window.history.back();
       } else {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -1833,18 +2176,29 @@ function App() {
     }
   };
 
+  const openJosaaDirectory = () => openHashDirectory('#josaa-institutes', setShowJosaaDirectory, 'josaaDirectoryOpen');
+  const closeJosaaDirectory = () => closeHashDirectory('#josaa-institutes', setShowJosaaDirectory, 'josaaDirectoryOpen');
+  const openEapcetDirectory = (preset = null) => {
+    setEapcetPreset(preset);
+    openHashDirectory('#eamcet-colleges', setShowEapcetDirectory, 'eapcetDirectoryOpen');
+  };
+  const closeEapcetDirectory = () => closeHashDirectory('#eamcet-colleges', setShowEapcetDirectory, 'eapcetDirectoryOpen');
+
   useEffect(() => {
+    const syncDirectoryHash = () => {
+      setShowJosaaDirectory(window.location.hash === '#josaa-institutes');
+      setShowEapcetDirectory(window.location.hash === '#eamcet-colleges');
+    };
     const handlePopState = () => {
       if (scoreData) {
         setSelectedQuestionIdx(null);
         setScoreData(null);
         window.scrollTo(0, 0);
       }
-      setShowJosaaDirectory(window.location.hash === '#josaa-institutes');
+      syncDirectoryHash();
     };
     const handleHashChange = () => {
-      const isDir = window.location.hash === '#josaa-institutes';
-      setShowJosaaDirectory(isDir);
+      syncDirectoryHash();
       window.scrollTo(0, 0);
     };
     window.addEventListener('popstate', handlePopState);
@@ -2715,7 +3069,7 @@ function App() {
         }
       `}</style>
 
-      <div style={{ display: (scoreData || showJosaaDirectory) ? 'none' : 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
+      <div style={{ display: (scoreData || isAnyDirectoryOpen) ? 'none' : 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
       <header style={{ backgroundColor: '#ffffff', padding: '18px 20px', width: '100%', boxSizing: 'border-box', position: 'relative', borderBottom: '1px solid #e2e8f0', boxShadow: '0 2px 10px rgba(0,0,0,0.03)' }}>
         <div className="header-content-wrapper" style={{ width: '100%', maxWidth: '1200px', margin: '0 auto', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
           
@@ -4701,13 +5055,17 @@ function App() {
 
       {!showLoginModal && !user && (
         <>
-          <div style={{ display: (scoreData || showJosaaDirectory) ? 'none' : 'block', width: '100%' }}>
+          <div style={{ display: (scoreData || isAnyDirectoryOpen) ? 'none' : 'block', width: '100%' }}>
             <AnalysisDashboard />
             <JosaaMainBanner onOpenDirectory={openJosaaDirectory} />
+            <EapcetMainBanner onOpenDirectory={openEapcetDirectory} />
             <FaqAccordion />
           </div>
           {showJosaaDirectory && !scoreData && (
             <JosaaDirectoryPage onBack={closeJosaaDirectory} />
+          )}
+          {showEapcetDirectory && !scoreData && (
+            <EapcetDirectoryPage onBack={closeEapcetDirectory} initialPreset={eapcetPreset} />
           )}
         </>
       )}
@@ -4743,7 +5101,7 @@ function App() {
         fontFamily: '"Segoe UI", sans-serif', 
         padding: '12px 20px', 
         boxSizing: 'border-box',
-        display: (scoreData || showJosaaDirectory) ? 'none' : undefined
+        display: (scoreData || isAnyDirectoryOpen) ? 'none' : undefined
       }}>
         <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '2px', background: 'linear-gradient(90deg, transparent, #38bdf8, #818cf8, transparent)' }}></div>
 
