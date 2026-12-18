@@ -926,10 +926,8 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
 
           {/* Short Method & Step-by-Step Solution */}
           <div style={{
-            background: isLight
-              ? 'linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%)'
-              : 'linear-gradient(135deg, #0f172a 0%, #10244a 100%)',
-            border: isLight ? '1.5px solid #38bdf8' : '1.5px solid #0284c7',
+            backgroundColor: isLight ? '#f8fafc' : '#0f172a',
+            border: isLight ? '1.5px solid #93c5fd' : '1.5px solid #38bdf8',
             borderRadius: '12px',
             padding: '11px 13px',
             marginTop: '2px'
@@ -952,23 +950,23 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
               className="sol-header-bar"
               style={{
                 paddingBottom: activeSol ? '8px' : '0',
-                borderBottom: activeSol ? (isLight ? '1px solid #e0f2fe' : '1px solid #1e3a8a') : 'none',
+                borderBottom: activeSol ? (isLight ? '1px solid #cbd5e1' : '1px solid #334155') : 'none',
                 marginBottom: activeSol ? '9px' : '0'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'nowrap', flex: '1 1 0', minWidth: 0 }}>
-                <span style={{ fontSize: '12.5px', fontWeight: '900', color: isLight ? '#0f172a' : '#f8fafc', whiteSpace: 'nowrap', flexShrink: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'nowrap', flex: '1 1 0', minWidth: 0 }}>
+                <span style={{ fontSize: '13px', fontWeight: '800', color: isLight ? '#0f172a' : '#ffffff', whiteSpace: 'nowrap', flexShrink: 0 }}>
                   💡 Solution &amp; Concept
                 </span>
                 {activeSol ? (
                   <>
                     <span style={{
-                      backgroundColor: isLight ? '#dcfce7' : 'rgba(22, 163, 74, 0.2)',
-                      color: isLight ? '#15803d' : '#86efac',
-                      border: isLight ? '1px solid #86efac' : '1px solid #16a34a',
-                      fontSize: '10px',
-                      fontWeight: '800',
-                      padding: '2px 7px',
+                      backgroundColor: isLight ? '#dcfce7' : '#15803d',
+                      color: isLight ? '#15803d' : '#ffffff',
+                      border: isLight ? '1px solid #86efac' : '1px solid #22c55e',
+                      fontSize: '11px',
+                      fontWeight: '700',
+                      padding: '2px 8px',
                       borderRadius: '999px',
                       whiteSpace: 'nowrap',
                       flexShrink: 0
@@ -979,12 +977,12 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
                       <span
                         title={activeSol.chapter}
                         style={{
-                          backgroundColor: isLight ? '#eff6ff' : 'rgba(37, 99, 235, 0.22)',
-                          color: isLight ? '#1d4ed8' : '#93c5fd',
+                          backgroundColor: isLight ? '#eff6ff' : '#1e40af',
+                          color: isLight ? '#1d4ed8' : '#ffffff',
                           border: isLight ? '1px solid #bfdbfe' : '1px solid #3b82f6',
-                          fontSize: '10px',
+                          fontSize: '11px',
                           fontWeight: '700',
-                          padding: '2px 7px',
+                          padding: '2px 8px',
                           borderRadius: '999px',
                           whiteSpace: 'nowrap',
                           overflow: 'hidden',
@@ -997,14 +995,14 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
                     )}
                   </>
                 ) : (
-                  <span style={{ fontSize: '11.5px', color: isLight ? '#475569' : '#94a3b8', fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <span style={{ fontSize: '11.5px', color: isLight ? '#475569' : '#cbd5e1', fontWeight: '600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {activeSolError || 'Pre-cached solutions appear instantly after NTA shift release.'}
                   </span>
                 )}
               </div>
 
               {activeSol ? (
-                <div style={{ display: 'inline-flex', flexShrink: 0, backgroundColor: isLight ? '#e0f2fe' : '#0b1324', padding: '3px', borderRadius: '8px', gap: '2px', border: isLight ? '1px solid #bae6fd' : '1px solid #1e3a8a' }}>
+                <div style={{ display: 'inline-flex', flexShrink: 0, backgroundColor: isLight ? '#e2e8f0' : '#1e293b', padding: '3px', borderRadius: '8px', gap: '3px', border: isLight ? '1px solid #cbd5e1' : '1px solid #475569' }}>
                   {[
                     { id: 'both', label: 'Both Side-by-Side' },
                     { id: 'short', label: '⚡ Short Only' },
@@ -1017,15 +1015,15 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
                         type="button"
                         onClick={() => setSolViewMode(tab.id)}
                         style={{
-                          padding: '4px 8px',
+                          padding: '4px 9px',
                           borderRadius: '6px',
                           border: 'none',
                           cursor: 'pointer',
-                          fontSize: '10.5px',
-                          fontWeight: '800',
+                          fontSize: '11px',
+                          fontWeight: '700',
                           whiteSpace: 'nowrap',
                           backgroundColor: isAct ? '#0284c7' : 'transparent',
-                          color: isAct ? '#ffffff' : (isLight ? '#0369a1' : '#7dd3fc')
+                          color: isAct ? '#ffffff' : (isLight ? '#1e293b' : '#e2e8f0')
                         }}
                       >
                         {tab.label}
