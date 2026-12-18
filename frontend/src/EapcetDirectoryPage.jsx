@@ -135,8 +135,8 @@ export const EapcetMainBanner = ({ onOpenDirectory }) => {
 
       <div className="eapcet-banner-box">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{ flex: 1, minWidth: '280px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
               <span style={{ background: '#e0f2fe', color: '#0369a1', border: '1px solid #bae6fd', padding: '4px 11px', borderRadius: '999px', fontSize: '11px', fontWeight: 800, letterSpacing: '0.5px' }}>
                 STATE ENGINEERING COUNSELLING • APSCHE &amp; TGCHE PORTALS
               </span>
@@ -147,14 +147,16 @@ export const EapcetMainBanner = ({ onOpenDirectory }) => {
             <h2 style={{ margin: 0, fontSize: '21px', fontWeight: 900, color: '#0f172a', lineHeight: 1.25 }}>
               AP EAPCET &amp; TG EAPCET Engineering Colleges, Websites &amp; Seat Matrix
             </h2>
-            <p style={{ margin: 0, fontSize: '13px', color: '#475569', fontWeight: 500 }}>
+            <p style={{ margin: '5px 0 0 0', fontSize: '13px', color: '#475569', fontWeight: 500, lineHeight: 1.45 }}>
               Explore top AP ({EAPCET_PORTALS.AP.approxColleges}) &amp; Telangana ({EAPCET_PORTALS.TG.approxColleges}) Colleges with EAPCET Codes, Official Websites, Category/Gender Cutoffs, Cat-A/Cat-B (JEE/IPE) &amp; 6 Seat Pathways.
             </p>
           </div>
 
-          <button type="button" className="eapcet-cta-btn" onClick={() => onOpenDirectory()}>
-            Explore AP &amp; TG Colleges →
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            <button type="button" className="eapcet-cta-btn" onClick={() => onOpenDirectory()}>
+              Explore AP &amp; TG Colleges →
+            </button>
+          </div>
         </div>
 
         <div className="eapcet-banner-grid">
@@ -367,8 +369,21 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
           font-size: 11.5px;
           text-align: left;
         }
+        .eapcet-hero-row {
+          background: linear-gradient(135deg, #0f172a 0%, #0f766e 56%, #0369a1 100%);
+          color: #ffffff;
+          padding: 12px 18px;
+          border-radius: 18px;
+          box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: nowrap;
+          gap: 12px;
+        }
         @media (max-width: 980px) {
           .eapcet-sticky-header { position: static; padding: 12px 0 8px; }
+          .eapcet-hero-row { flex-wrap: wrap; }
           .eapcet-cards-grid { grid-template-columns: 1fr; }
           .eapcet-filters-row2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
           .eapcet-note-pg-row { flex-wrap: wrap; }
@@ -382,26 +397,26 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
       <div className="eapcet-page-shell">
         <div className="eapcet-sticky-header">
           {/* Top Hero Header */}
-          <div style={{ background: 'linear-gradient(135deg, #0f172a 0%, #0f766e 56%, #0369a1 100%)', color: '#ffffff', padding: '12px 18px', borderRadius: '18px', boxShadow: '0 10px 24px rgba(15, 23, 42, 0.16)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <div className="eapcet-hero-row">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: '1 1 0', minWidth: 0 }}>
               <button
                 type="button"
                 onClick={onBack}
-                style={{ background: 'rgba(255,255,255,0.16)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.34)', padding: '7px 13px', borderRadius: '10px', fontSize: '12px', fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                style={{ background: 'rgba(255,255,255,0.16)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.34)', padding: '7px 13px', borderRadius: '10px', fontSize: '12px', fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}
               >
                 ← Back to Home
               </button>
-              <div>
-                <div style={{ fontSize: '10px', fontWeight: 800, color: '#fde047', letterSpacing: '0.5px' }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: '10px', fontWeight: 800, color: '#fde047', letterSpacing: '0.5px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   AP EAPCET (APSCHE) &amp; TG EAPCET (TGCHE) • COLLEGES, WEBSITES &amp; CUTOFF TIERS
                 </div>
-                <h1 style={{ margin: '1px 0 0', fontSize: '18.5px', fontWeight: 900, color: '#ffffff' }}>
-                  Andhra Pradesh &amp; Telangana Top Engineering Colleges ({EAPCET_COLLEGES.length} Featured + Official Portals)
+                <h1 style={{ margin: '1px 0 0', fontSize: '17px', fontWeight: 900, color: '#ffffff', lineHeight: 1.25 }}>
+                  AP &amp; Telangana Top Engineering Colleges ({EAPCET_COLLEGES.length} Featured + Official Portals)
                 </h1>
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '7px', flexShrink: 0, alignItems: 'center' }}>
               <button
                 type="button"
                 onClick={() => setShowRankPredictor((v) => !v)}
@@ -417,7 +432,7 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
                   whiteSpace: 'nowrap',
                 }}
               >
-                {showRankPredictor ? '🎯 Hide Rank & Gender Predictor' : '🎯 Rank & Gender Cutoff Mode'}
+                {showRankPredictor ? '🎯 Hide Predictor' : '🎯 Rank & Gender'}
               </button>
               <button
                 type="button"
