@@ -222,7 +222,7 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
 
   const [showEligibilityPanel, setShowEligibilityPanel] = useState(false);
   const [showPathways, setShowPathways] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState('OC');
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [selectedGender, setSelectedGender] = useState('ALL');
   const [ipePercent, setIpePercent] = useState('');
   const [eapcetMarks, setEapcetMarks] = useState('');
@@ -233,7 +233,7 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
 
   const mergeLiveData = (json) => {
     if (!json?.success) return;
-    const liveAp = json.ap?.live && Array.isArray(json.ap.colleges) && json.ap.colleges.length >= 200
+    const liveAp = json.ap?.live && Array.isArray(json.ap.colleges) && json.ap.colleges.length > 0
       ? json.ap.colleges
       : EAPCET_COLLEGES.filter((c) => c.st === 'AP');
 
@@ -248,7 +248,7 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
     setCollegesData([...liveAp, ...liveTg]);
     setSyncInfo({
       tgLive: Boolean(json.tg?.live && json.tg?.colleges?.length >= 20),
-      apLive: Boolean(json.ap?.live && json.ap?.colleges?.length >= 200),
+      apLive: Boolean(json.ap?.live && json.ap?.colleges?.length > 0),
       tgMsg: json.tg?.statusMessage || 'Auto-sync armed for tgeapcet.nic.in',
       checking: false,
     });
@@ -287,7 +287,10 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
 
   const parsedIpe = ipePercent !== '' ? Math.max(0, Math.min(100, Number(ipePercent))) : null;
   const parsedMarks = eapcetMarks !== '' ? Math.max(0, Math.min(160, Number(eapcetMarks))) : null;
-  const activeCatObj = EAPCET_CATEGORIES.find((c) => c.id === selectedCategory) || EAPCET_CATEGORIES[0];
+  const activeCatObj = selectedCategory === 'ALL'
+    ? null
+    : (EAPCET_CATEGORIES.find((c) => c.id === selectedCategory) || null);
+  const eligibilityCatObj = activeCatObj || EAPCET_CATEGORIES[0];
 
   const apCombinedScore = useMemo(() => {
     if (parsedMarks === null || parsedIpe === null) return null;
@@ -375,7 +378,7 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
     setBranchFilter('ALL');
     setQuotaFilter('ALL');
     setSearchQuery('');
-    setSelectedCategory('OC');
+    setSelectedCategory('ALL');
     setSelectedGender('ALL');
     setIpePercent('');
     setEapcetMarks('');
@@ -689,41 +692,67 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
 
                 <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#475569', marginRight: '3px' }}>Category:</span>
-                    {EAPCET_CATEGORIES.map((cat) => (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => setSelectedCategory(cat.id)}
-                        title={cat.note}
-                        style={{
-                          padding: '3px 9px',
-                          borderRadius: '999px',
-                          fontSize: '11px',
-                          fontWeight: 800,
-                          cursor: 'pointer',
-                          border: selectedCategory === cat.id ? '1px solid #1d4ed8' : '1px solid #cbd5e1',
-                          background: selectedCategory === cat.id ? '#1d4ed8' : '#ffffff',
-                          color: selectedCategory === cat.id ? '#ffffff' : '#334155',
-                        }}
-                      >
-                        {cat.label}
-                      </button>
-                    ))}
-                    <span style={{ fontSize: '11px', color: parsedIpe !== null && parsedIpe < activeCatObj.minIpe ? '#dc2626' : '#047857', fontWeight: 700, marginLeft: '4px' }}>
+                    <span style={{ fontSize: '11px', color: parsedIpe !== null && parsedIpe < eligibilityCatObj.minIpe ? '#dc2626' : '#047857', fontWeight: 700 }}>
                       {parsedIpe !== null
-                        ? (parsedIpe >= activeCatObj.minIpe
-                          ? `✓ Eligible (${parsedIpe}% ≥ ${activeCatObj.minIpe}% min IPE MPC)`
-                          : `✗ Min ${activeCatObj.minIpe}% IPE MPC required for ${activeCatObj.label}`)
-                        : `• ${activeCatObj.note}`}
+                        ? (parsedIpe >= eligibilityCatObj.minIpe
+                          ? `✓ Eligible (${parsedIpe}% ≥ ${eligibilityCatObj.minIpe}% min IPE MPC for ${eligibilityCatObj.label})`
+                          : `✗ Min ${eligibilityCatObj.minIpe}% IPE MPC required for ${eligibilityCatObj.label}`)
+                        : `• ${eligibilityCatObj.note}`}
                     </span>
                   </div>
                   <span style={{ fontSize: '10.5px', color: '#475569', fontWeight: 600 }}>
-                    For Official Last-Rank Cutoffs, check AP &amp; TG Portal links below ↘
+                    Select any Category below to view Est. Quota Seats per branch ↓
                   </span>
                 </div>
               </div>
             )}
+
+            {/* 1-Click Statutory Reservation Category Strip (Always visible in Filter Bar) */}
+            <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', alignItems: 'center', borderTop: '1px solid #f1f5f9', paddingTop: '7px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 800, color: '#475569', marginRight: '2px' }}>Category Quota:</span>
+              <button
+                type="button"
+                onClick={() => setSelectedCategory('ALL')}
+                style={{
+                  padding: '3px 9px',
+                  borderRadius: '999px',
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  border: selectedCategory === 'ALL' ? '1px solid #0f172a' : '1px solid #cbd5e1',
+                  background: selectedCategory === 'ALL' ? '#0f172a' : '#f8fafc',
+                  color: selectedCategory === 'ALL' ? '#ffffff' : '#334155',
+                }}
+              >
+                All Categories
+              </button>
+              {EAPCET_CATEGORIES.map((cat) => {
+                const isAct = selectedCategory === cat.id;
+                const pctText = stateFilter === 'TG'
+                  ? `${cat.tgPct}%`
+                  : (cat.apPct === cat.tgPct ? `${cat.apPct}%` : `${cat.apPct}/${cat.tgPct}%`);
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategory(isAct ? 'ALL' : cat.id)}
+                    title={cat.note}
+                    style={{
+                      padding: '3px 8px',
+                      borderRadius: '999px',
+                      fontSize: '10.5px',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      border: `1px solid ${isAct ? cat.color : cat.border}`,
+                      background: isAct ? cat.color : cat.bg,
+                      color: isAct ? '#ffffff' : cat.color,
+                    }}
+                  >
+                    {cat.label} ({pctText})
+                  </button>
+                );
+              })}
+            </div>
 
             <div className="eapcet-note-pg-row">
               <div className="eapcet-note-text">
@@ -868,6 +897,40 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
                   </span>
                 </div>
 
+                {/* Category-Wise Statutory Seat Pills (33.3% Girls Horizontal Reservation) */}
+                {c.min && c.min !== 'NA' ? (
+                  <div style={{ background: '#fef3c7', border: '1px solid #fde68a', borderRadius: '8px', padding: '4px 9px', fontSize: '10.5px', fontWeight: 700, color: '#92400e' }}>
+                    🕌 Minority Institution ({c.min}): 70% Cat-A Convener seats follow Minority quota norms • Remaining open/portal rules apply.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', alignItems: 'center' }}>
+                    {EAPCET_CATEGORIES.map((cat) => {
+                      const pct = isTG ? cat.tgPct : cat.apPct;
+                      const estCollegeSeats = c.seats !== null ? Math.round((c.seats * pct) / 100) : null;
+                      const isSel = selectedCategory === cat.id;
+                      return (
+                        <span
+                          key={cat.id}
+                          title={`Est. ${cat.label} (${pct}% Govt quota • incl. 33.3% Girls reservation)`}
+                          style={{
+                            background: isSel ? cat.color : cat.bg,
+                            color: isSel ? '#ffffff' : cat.color,
+                            border: `1px solid ${isSel ? cat.color : cat.border}`,
+                            fontSize: '10px',
+                            fontWeight: 800,
+                            padding: '2px 6px',
+                            borderRadius: '6px',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {cat.label} {estCollegeSeats !== null ? `~${estCollegeSeats}` : `${pct}%`}
+                        </span>
+                      );
+                    })}
+                    <span style={{ fontSize: '10px', color: '#be185d', fontWeight: 700, marginLeft: '2px' }}>• 33% Girls</span>
+                  </div>
+                )}
+
                 {/* Branches Table */}
                 <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflow: 'hidden' }}>
                   <table className="eapcet-table">
@@ -876,20 +939,35 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
                         <th>Branch</th>
                         <th>Program Name</th>
                         <th style={{ textAlign: 'right' }}>Official Seats</th>
+                        {activeCatObj && (
+                          <th style={{ textAlign: 'right', color: activeCatObj.color }}>
+                            Est. {activeCatObj.label} ({isTG ? activeCatObj.tgPct : activeCatObj.apPct}%)
+                          </th>
+                        )}
                       </tr>
                     </thead>
                     <tbody>
-                      {shownBranches.map((br) => (
-                        <tr key={br.c} style={{ borderTop: '1px solid #f1f5f9' }}>
-                          <td>
-                            <span style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', padding: '1px 6px', borderRadius: '5px', fontWeight: 800, fontSize: '10.5px' }}>{br.c}</span>
-                          </td>
-                          <td style={{ fontWeight: 600, color: '#334155' }}>{br.n}</td>
-                          <td style={{ textAlign: 'right', fontWeight: 800, color: br.s !== null ? '#059669' : '#64748b', whiteSpace: 'nowrap' }}>
-                            {br.s !== null ? br.s : 'Cat-A Portal'}
-                          </td>
-                        </tr>
-                      ))}
+                      {shownBranches.map((br) => {
+                        const pct = activeCatObj ? (isTG ? activeCatObj.tgPct : activeCatObj.apPct) : 0;
+                        const estCat = br.s !== null && activeCatObj ? Math.round((br.s * pct) / 100) : null;
+                        const isMinorityCol = c.min && c.min !== 'NA';
+                        return (
+                          <tr key={br.c} style={{ borderTop: '1px solid #f1f5f9' }}>
+                            <td>
+                              <span style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', padding: '1px 6px', borderRadius: '5px', fontWeight: 800, fontSize: '10.5px' }}>{br.c}</span>
+                            </td>
+                            <td style={{ fontWeight: 600, color: '#334155' }}>{br.n}</td>
+                            <td style={{ textAlign: 'right', fontWeight: 800, color: br.s !== null ? '#059669' : '#64748b', whiteSpace: 'nowrap' }}>
+                              {br.s !== null ? br.s : 'Cat-A Portal'}
+                            </td>
+                            {activeCatObj && (
+                              <td style={{ textAlign: 'right', fontWeight: 800, color: isMinorityCol ? '#92400e' : activeCatObj.color, whiteSpace: 'nowrap' }}>
+                                {isMinorityCol ? 'Minority Pool' : (estCat !== null ? `~${estCat}` : `${pct}% Quota`)}
+                              </td>
+                            )}
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
