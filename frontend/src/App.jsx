@@ -1937,8 +1937,24 @@ const FaqAccordion = () => {
 
   return (
     <section style={{ width: '100%', padding: '14px 4% 48px 4%', display: 'flex', justifyContent: 'center', boxSizing: 'border-box' }}>
-      <div style={{ width: '100%', maxWidth: '980px', boxSizing: 'border-box' }}>
+      <div style={{ width: '100%', maxWidth: '1200px', boxSizing: 'border-box' }}>
       <style>{`
+        .faq-cols-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 14px;
+          align-items: start;
+        }
+        .faq-col-stack {
+          display: flex;
+          flex-direction: column;
+        }
+        @media (max-width: 860px) {
+          .faq-cols-grid {
+            grid-template-columns: 1fr;
+            gap: 0;
+          }
+        }
         .faq-item {
           background: #ffffff;
           border: 1px solid #e2e8f0;
@@ -2027,44 +2043,49 @@ const FaqAccordion = () => {
           Quick answers about JEE Main scores, Question Solutions, JoSAA &amp; AP/TG EAPCET Colleges
         </p>
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column' }}>
-        {faqs.map((faq, idx) => {
-          const isOpen = openIdx === idx;
-          const meta = faqMeta[idx] || { icon: '❓', accent: '#2563eb' };
-          return (
-            <div
-              key={idx}
-              className={`faq-item ${isOpen ? 'active' : ''}`}
-              style={{ borderLeft: `4px solid ${meta.accent}` }}
-            >
-              <div
-                className="faq-header"
-                onClick={() => setOpenIdx(isOpen ? -1 : idx)}
-              >
-                <div className="faq-title" style={{ color: isOpen ? '#1d4ed8' : '#1e293b' }}>
-                  <span style={{ fontSize: '16px', flexShrink: 0 }}>{meta.icon}</span>
-                  <span>{faq.q}</span>
-                </div>
+      <div className="faq-cols-grid">
+        {[faqs.slice(0, 5), faqs.slice(5)].map((colItems, colIdx) => (
+          <div key={colIdx} className="faq-col-stack">
+            {colItems.map((faq, localIdx) => {
+              const idx = colIdx === 0 ? localIdx : localIdx + 5;
+              const isOpen = openIdx === idx;
+              const meta = faqMeta[idx] || { icon: '❓', accent: '#2563eb' };
+              return (
                 <div
-                  className={`faq-icon-btn ${isOpen ? 'open' : ''}`}
-                  style={{
-                    backgroundColor: isOpen ? '#2563eb' : '#f1f5f9',
-                    color: isOpen ? '#ffffff' : '#64748b'
-                  }}
+                  key={idx}
+                  className={`faq-item ${isOpen ? 'active' : ''}`}
+                  style={{ borderLeft: `4px solid ${meta.accent}` }}
                 >
-                  ▼
-                </div>
-              </div>
-              <div className={`faq-collapse-body ${isOpen ? 'open' : ''}`}>
-                <div className="faq-collapse-inner">
-                  <div className="faq-answer">
-                    {faq.a}
+                  <div
+                    className="faq-header"
+                    onClick={() => setOpenIdx(isOpen ? -1 : idx)}
+                  >
+                    <div className="faq-title" style={{ color: isOpen ? '#1d4ed8' : '#1e293b' }}>
+                      <span style={{ fontSize: '16px', flexShrink: 0 }}>{meta.icon}</span>
+                      <span>{faq.q}</span>
+                    </div>
+                    <div
+                      className={`faq-icon-btn ${isOpen ? 'open' : ''}`}
+                      style={{
+                        backgroundColor: isOpen ? '#2563eb' : '#f1f5f9',
+                        color: isOpen ? '#ffffff' : '#64748b'
+                      }}
+                    >
+                      ▼
+                    </div>
+                  </div>
+                  <div className={`faq-collapse-body ${isOpen ? 'open' : ''}`}>
+                    <div className="faq-collapse-inner">
+                      <div className="faq-answer">
+                        {faq.a}
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </div>
-          );
-        })}
+              );
+            })}
+          </div>
+        ))}
       </div>
       </div>
     </section>
