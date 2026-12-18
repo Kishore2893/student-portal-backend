@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   EAPCET_ADMISSION_PATHWAYS,
   EAPCET_CATEGORIES,
@@ -16,8 +16,52 @@ const getPaginationItems = (current, total) => {
 };
 
 export const EapcetMainBanner = ({ onOpenDirectory }) => {
-  const apInfo = EAPCET_PORTALS.AP;
-  const tgInfo = EAPCET_PORTALS.TG;
+  const [liveBanner, setLiveBanner] = useState({
+    apColleges: EAPCET_PORTALS.AP.officialColleges,
+    apSeats: EAPCET_PORTALS.AP.officialSeats,
+    apCourses: EAPCET_PORTALS.AP.officialCourses,
+    tgColleges: EAPCET_PORTALS.TG.officialColleges,
+    tgListed: EAPCET_PORTALS.TG.listedCount,
+    tgLive: false,
+  });
+
+  useEffect(() => {
+    let active = true;
+    const ctrl = new AbortController();
+    fetch('https://student-portal-backend-vo2b.onrender.com/api/eapcet-live-sync', { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!active || !json?.success) return;
+        const apRows = Array.isArray(json.ap?.colleges) ? json.ap.colleges : [];
+        const tgRows = Array.isArray(json.tg?.colleges) ? json.tg.colleges : [];
+        setLiveBanner((prev) => {
+          let nextApSeats = prev.apSeats;
+          let nextApCourses = prev.apCourses;
+          let nextApColleges = prev.apColleges;
+          if (json.ap?.live && apRows.length > 0) {
+            nextApColleges = apRows.length;
+            nextApSeats = apRows.reduce((s, c) => s + (c.seats || 0), 0);
+            const bSet = new Set();
+            apRows.forEach((c) => (c.b || []).forEach((br) => bSet.add(br.c)));
+            if (bSet.size > 0) nextApCourses = bSet.size;
+          }
+          const isTgLive = Boolean(json.tg?.live && tgRows.length >= 20);
+          return {
+            apColleges: nextApColleges,
+            apSeats: nextApSeats,
+            apCourses: nextApCourses,
+            tgColleges: isTgLive ? tgRows.length : prev.tgColleges,
+            tgListed: isTgLive ? tgRows.length : prev.tgListed,
+            tgLive: isTgLive,
+          };
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      ctrl.abort();
+    };
+  }, []);
 
   const quickCards = [
     {
@@ -29,9 +73,9 @@ export const EapcetMainBanner = ({ onOpenDirectory }) => {
       preset: { state: 'AP', type: 'Govt / Univ' },
     },
     {
-      label: `🏫 AP • All ${apInfo.officialColleges} Colleges`,
-      title: `${apInfo.officialSeats.toLocaleString('en-IN')} Official Seats`,
-      sub: `${apInfo.officialCourses} Branches • Official APSCHE Data`,
+      label: `🏫 AP • All ${liveBanner.apColleges} Colleges`,
+      title: `${liveBanner.apSeats.toLocaleString('en-IN')} Official Seats`,
+      sub: `${liveBanner.apCourses} Branches • Official APSCHE Data`,
       accent: '#059669',
       labelColor: '#047857',
       preset: { state: 'AP', type: 'ALL' },
@@ -45,9 +89,9 @@ export const EapcetMainBanner = ({ onOpenDirectory }) => {
       preset: { state: 'TG', type: 'Govt / Univ' },
     },
     {
-      label: `🏢 TG • ${tgInfo.officialColleges} Counselling Colleges`,
-      title: `~${tgInfo.officialConvenerSeats.toLocaleString('en-IN')} Convener Seats`,
-      sub: `${tgInfo.listedCount} Featured Campuses + Official TGCHE Links`,
+      label: `🏢 TG • ${liveBanner.tgColleges} Counselling Colleges`,
+      title: `~${EAPCET_PORTALS.TG.officialConvenerSeats.toLocaleString('en-IN')} Convener Seats`,
+      sub: liveBanner.tgLive ? `🟢 Live Synced ${liveBanner.tgListed} Colleges` : `${liveBanner.tgListed} Featured Campuses + Auto-Sync`,
       accent: '#d97706',
       labelColor: '#b45309',
       preset: { state: 'TG', type: 'ALL' },
@@ -135,10 +179,10 @@ export const EapcetMainBanner = ({ onOpenDirectory }) => {
               </span>
             </div>
             <h2 style={{ margin: 0, fontSize: '21px', fontWeight: 900, color: '#0f172a', lineHeight: 1.25 }}>
-              AP EAPCET ({apInfo.officialColleges}) &amp; TG EAPCET ({tgInfo.officialColleges}) Colleges, Websites &amp; Seats
+              AP EAPCET ({liveBanner.apColleges}) &amp; TG EAPCET ({liveBanner.tgColleges}) Colleges, Websites &amp; Seats
             </h2>
             <p style={{ margin: '5px 0 0 0', fontSize: '13px', color: '#475569', fontWeight: 500, lineHeight: 1.45 }}>
-              Browse all {apInfo.officialColleges} AP colleges ({apInfo.officialSeats.toLocaleString('en-IN')} official seats, fees &amp; courses from cap.apcfss.in) + verified TG colleges, Cat-A/Cat-B quotas &amp; 6 seat pathways.
+              Browse all {liveBanner.apColleges} AP colleges ({liveBanner.apSeats.toLocaleString('en-IN')} official seats &amp; branches from cap.apcfss.in) + TG colleges, Cat-A/Cat-B quotas &amp; 6 seat pathways.
             </p>
           </div>
 
@@ -184,6 +228,62 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
   const [eapcetMarks, setEapcetMarks] = useState('');
   const [pageSize, setPageSize] = useState(10);
   const [currentPage, setCurrentPage] = useState(1);
+  const [collegesData, setCollegesData] = useState(EAPCET_COLLEGES);
+  const [syncInfo, setSyncInfo] = useState({ tgLive: false, apLive: false, tgMsg: 'Auto-sync armed for tgeapcet.nic.in', checking: false });
+
+  const mergeLiveData = (json) => {
+    if (!json?.success) return;
+    const liveAp = json.ap?.live && Array.isArray(json.ap.colleges) && json.ap.colleges.length >= 200
+      ? json.ap.colleges
+      : EAPCET_COLLEGES.filter((c) => c.st === 'AP');
+
+    const bundledTgByCode = new Map(EAPCET_COLLEGES.filter((c) => c.st === 'TG').map((c) => [c.code, c]));
+    const liveTg = json.tg?.live && Array.isArray(json.tg.colleges) && json.tg.colleges.length >= 20
+      ? json.tg.colleges.map((c) => {
+          const curated = bundledTgByCode.get(c.code);
+          return curated ? { ...c, web: c.web || curated.web, b: curated.b } : c;
+        })
+      : EAPCET_COLLEGES.filter((c) => c.st === 'TG');
+
+    setCollegesData([...liveAp, ...liveTg]);
+    setSyncInfo({
+      tgLive: Boolean(json.tg?.live && json.tg?.colleges?.length >= 20),
+      apLive: Boolean(json.ap?.live && json.ap?.colleges?.length >= 200),
+      tgMsg: json.tg?.statusMessage || 'Auto-sync armed for tgeapcet.nic.in',
+      checking: false,
+    });
+  };
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    fetch('https://student-portal-backend-vo2b.onrender.com/api/eapcet-live-sync', { signal: controller.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (active && json) mergeLiveData(json);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, []);
+
+  const handleManualSync = async () => {
+    if (syncInfo.checking) return;
+    setSyncInfo((p) => ({ ...p, checking: true }));
+    try {
+      const resp = await fetch('https://student-portal-backend-vo2b.onrender.com/api/eapcet-live-sync?refresh=1');
+      if (resp.ok) {
+        const json = await resp.json();
+        mergeLiveData(json);
+        return;
+      }
+    } catch {
+      // ignore fallback to existing state
+    }
+    setSyncInfo((p) => ({ ...p, checking: false }));
+  };
 
   const parsedIpe = ipePercent !== '' ? Math.max(0, Math.min(100, Number(ipePercent))) : null;
   const parsedMarks = eapcetMarks !== '' ? Math.max(0, Math.min(160, Number(eapcetMarks))) : null;
@@ -194,28 +294,32 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
     return (0.75 * ((parsedMarks / 160) * 100) + 0.25 * parsedIpe).toFixed(2);
   }, [parsedMarks, parsedIpe]);
 
-  const apCount = useMemo(() => EAPCET_COLLEGES.filter((c) => c.st === 'AP').length, []);
-  const tgCount = useMemo(() => EAPCET_COLLEGES.filter((c) => c.st === 'TG').length, []);
+  const apCount = useMemo(() => collegesData.filter((c) => c.st === 'AP').length, [collegesData]);
+  const apTotalSeats = useMemo(
+    () => collegesData.filter((c) => c.st === 'AP').reduce((sum, c) => sum + (c.seats || 0), 0),
+    [collegesData]
+  );
+  const tgCount = useMemo(() => collegesData.filter((c) => c.st === 'TG').length, [collegesData]);
 
   const collegeTypes = useMemo(() => {
     const s = new Set();
-    EAPCET_COLLEGES.forEach((c) => {
+    collegesData.forEach((c) => {
       if (stateFilter === 'ALL' || c.st === stateFilter) s.add(c.type);
     });
     return Array.from(s).sort((a, b) => a.localeCompare(b));
-  }, [stateFilter]);
+  }, [stateFilter, collegesData]);
 
   const districts = useMemo(() => {
     const s = new Set();
-    EAPCET_COLLEGES.forEach((c) => {
+    collegesData.forEach((c) => {
       if (stateFilter === 'ALL' || c.st === stateFilter) s.add(c.dist);
     });
     return Array.from(s).sort((a, b) => a.localeCompare(b));
-  }, [stateFilter]);
+  }, [stateFilter, collegesData]);
 
   const branchOptions = useMemo(() => {
     const map = new Map();
-    EAPCET_COLLEGES.forEach((c) => {
+    collegesData.forEach((c) => {
       if (stateFilter !== 'ALL' && c.st !== stateFilter) return;
       c.b.forEach((br) => {
         if (!map.has(br.c)) map.set(br.c, br.n);
@@ -224,11 +328,11 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
     return Array.from(map.entries())
       .map(([c, n]) => ({ c, label: `${c} — ${n}` }))
       .sort((a, b) => a.label.localeCompare(b.label));
-  }, [stateFilter]);
+  }, [stateFilter, collegesData]);
 
   const filteredColleges = useMemo(() => {
     const qv = searchQuery.trim().toLowerCase();
-    return EAPCET_COLLEGES.filter((c) => {
+    return collegesData.filter((c) => {
       if (stateFilter !== 'ALL' && c.st !== stateFilter) return false;
       if (typeFilter !== 'ALL' && c.type !== typeFilter) return false;
       if (districtFilter !== 'ALL' && c.dist !== districtFilter) return false;
@@ -249,7 +353,7 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
       }
       return true;
     });
-  }, [stateFilter, typeFilter, districtFilter, branchFilter, quotaFilter, searchQuery, selectedGender]);
+  }, [collegesData, stateFilter, typeFilter, districtFilter, branchFilter, quotaFilter, searchQuery, selectedGender]);
 
   const totalMatchingSeats = useMemo(
     () => filteredColleges.reduce((sum, c) => sum + (c.seats || 0), 0),
@@ -423,10 +527,10 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
               </button>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: '10px', fontWeight: 800, color: '#fde047', letterSpacing: '0.5px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  OFFICIAL AP ({apCount} COLLEGES • {EAPCET_PORTALS.AP.officialSeats.toLocaleString('en-IN')} SEATS) &amp; TG ({tgCount} FEATURED / 175 TOTAL)
+                  OFFICIAL AP ({apCount} COLLEGES • {apTotalSeats.toLocaleString('en-IN')} SEATS) &amp; TG ({tgCount} {syncInfo.tgLive ? 'LIVE' : 'FEATURED / 175 TOTAL'})
                 </div>
                 <h1 style={{ margin: '1px 0 0', fontSize: '17px', fontWeight: 900, color: '#ffffff', lineHeight: 1.25 }}>
-                  AP EAPCET &amp; TG EAPCET Engineering Colleges, Fees &amp; Websites
+                  AP EAPCET &amp; TG EAPCET Engineering Colleges, Branches &amp; Websites
                 </h1>
               </div>
             </div>
@@ -473,7 +577,7 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
           <div style={{ background: '#ffffff', border: '1.5px solid #cbd5e1', borderRadius: '15px', padding: '10px 16px', boxShadow: '0 6px 20px rgba(15, 23, 42, 0.05)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                <button type="button" className={`eapcet-pill-btn ${stateFilter === 'ALL' ? 'active' : ''}`} onClick={() => { setStateFilter('ALL'); setDistrictFilter('ALL'); setTypeFilter('ALL'); setCurrentPage(1); }}>All ({EAPCET_COLLEGES.length})</button>
+                <button type="button" className={`eapcet-pill-btn ${stateFilter === 'ALL' ? 'active' : ''}`} onClick={() => { setStateFilter('ALL'); setDistrictFilter('ALL'); setTypeFilter('ALL'); setCurrentPage(1); }}>All ({collegesData.length})</button>
                 <button type="button" className={`eapcet-pill-btn ${stateFilter === 'AP' ? 'active' : ''}`} style={{ background: '#eff6ff', color: '#1d4ed8', borderColor: '#bfdbfe' }} onClick={() => { setStateFilter('AP'); setDistrictFilter('ALL'); setTypeFilter('ALL'); setCurrentPage(1); }}>🏛️ AP EAPCET ({apCount})</button>
                 <button type="button" className={`eapcet-pill-btn ${stateFilter === 'TG' ? 'active' : ''}`} style={{ background: '#faf5ff', color: '#7e22ce', borderColor: '#e9d5ff' }} onClick={() => { setStateFilter('TG'); setDistrictFilter('ALL'); setTypeFilter('ALL'); setCurrentPage(1); }}>🏯 TG EAPCET ({tgCount}/175)</button>
                 <button type="button" className={`eapcet-pill-btn ${quotaFilter === 'CATA_ONLY' ? 'active' : ''}`} style={{ background: '#f0fdf4', color: '#15803d', borderColor: '#bbf7d0' }} onClick={() => { setQuotaFilter(quotaFilter === 'CATA_ONLY' ? 'ALL' : 'CATA_ONLY'); setCurrentPage(1); }}>100% Govt/Univ</button>
@@ -632,6 +736,15 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                <button
+                  type="button"
+                  onClick={handleManualSync}
+                  disabled={syncInfo.checking}
+                  title="Sync latest colleges and seats from AP cap.apcfss.in & TG tgeapcet.nic.in"
+                  style={{ border: '1.5px solid #bae6fd', borderRadius: '7px', padding: '4px 8px', fontSize: '11px', fontWeight: 800, background: syncInfo.apLive || syncInfo.tgLive ? '#f0fdf4' : '#f0f9ff', color: '#0369a1', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                >
+                  {syncInfo.checking ? '⏳ Sync...' : '🔄 Live Sync'}
+                </button>
                 <select
                   aria-label="Colleges per page"
                   value={pageSize}
@@ -685,10 +798,23 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
           </div>
         )}
 
-        {/* Telangana Transparency Notice when viewing TG colleges */}
+        {/* Telangana Transparency & Auto-Sync Status Banner */}
         {stateFilter === 'TG' && (
-          <div style={{ background: '#faf5ff', border: '1px solid #d8b4fe', borderRadius: '12px', padding: '9px 14px', marginBottom: '10px', fontSize: '12px', color: '#581c87', fontWeight: 600 }}>
-            ℹ️ <b>TG EAPCET Notice:</b> Official counselling portal (<a href={EAPCET_PORTALS.TG.url} target="_blank" rel="noopener noreferrer" style={{ color: '#6d28d9', fontWeight: 800 }}>tgeapcet.nic.in</a>) is offline off-season (`503`). Per TGCHE records, <b>~175 colleges (~81,620 Phase-1 convener seats)</b> participate. Here we show <b>{tgCount} verified premier campuses</b> without guessed seat numbers.
+          <div style={{ background: syncInfo.tgLive ? '#f0fdf4' : '#faf5ff', border: `1px solid ${syncInfo.tgLive ? '#86efac' : '#d8b4fe'}`, borderRadius: '12px', padding: '9px 14px', marginBottom: '10px', fontSize: '12px', color: syncInfo.tgLive ? '#166534' : '#581c87', fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div>
+              {syncInfo.tgLive ? '🟢' : 'ℹ️'} <b>TG EAPCET Status:</b>{' '}
+              {syncInfo.tgLive
+                ? `Live synced ${tgCount} official colleges directly from tgeapcet.nic.in!`
+                : <>Official portal (<a href={EAPCET_PORTALS.TG.url} target="_blank" rel="noopener noreferrer" style={{ color: '#6d28d9', fontWeight: 800 }}>tgeapcet.nic.in</a>) is offline (`503`). Auto-sync runs automatically and updates all ~175 TG colleges the moment the portal opens!</>}
+            </div>
+            <button
+              type="button"
+              onClick={handleManualSync}
+              disabled={syncInfo.checking}
+              style={{ background: '#ffffff', color: '#4c1d95', border: '1px solid #c4b5fd', borderRadius: '8px', padding: '4px 10px', fontSize: '11px', fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap' }}
+            >
+              {syncInfo.checking ? '⏳ Checking...' : '🔄 Check TG Portal Now'}
+            </button>
           </div>
         )}
 
@@ -749,8 +875,7 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
                       <tr>
                         <th>Branch</th>
                         <th>Program Name</th>
-                        <th style={{ textAlign: 'center' }}>Official Seats</th>
-                        <th style={{ textAlign: 'right' }}>Fee / Yr</th>
+                        <th style={{ textAlign: 'right' }}>Official Seats</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -760,11 +885,8 @@ const EapcetDirectoryPage = ({ onBack, initialPreset = null }) => {
                             <span style={{ background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe', padding: '1px 6px', borderRadius: '5px', fontWeight: 800, fontSize: '10.5px' }}>{br.c}</span>
                           </td>
                           <td style={{ fontWeight: 600, color: '#334155' }}>{br.n}</td>
-                          <td style={{ textAlign: 'center', fontWeight: 800, color: br.s !== null ? '#059669' : '#64748b' }}>
+                          <td style={{ textAlign: 'right', fontWeight: 800, color: br.s !== null ? '#059669' : '#64748b', whiteSpace: 'nowrap' }}>
                             {br.s !== null ? br.s : 'Cat-A Portal'}
-                          </td>
-                          <td style={{ textAlign: 'right', fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>
-                            {br.f && br.f > 0 ? `₹${br.f.toLocaleString('en-IN')}` : 'Govt / Portal'}
                           </td>
                         </tr>
                       ))}
