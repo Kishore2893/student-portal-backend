@@ -64,28 +64,52 @@ function resolveOptionSummaries(q) {
 
 const ThemeToggleButton = ({ viewerTheme, setViewerTheme, compact = false }) => {
   const isLight = viewerTheme === 'light';
+  const size = compact ? '22px' : '26px';
+  const fSize = compact ? '12px' : '13.5px';
   return (
     <button
       type="button"
       onClick={() => setViewerTheme(isLight ? 'dark' : 'light')}
-      title={isLight ? 'Switch to Dark Mode' : 'Switch to Day Light Mode'}
+      title={isLight ? 'Switch to Dark Mode' : 'Switch to Day Mode'}
+      aria-label={isLight ? 'Switch to Dark Mode' : 'Switch to Day Mode'}
       style={{
-        backgroundColor: isLight ? '#0f172a' : '#f8fafc',
-        color: isLight ? '#f8fafc' : '#0f172a',
-        border: isLight ? '1px solid #334155' : '1px solid #cbd5e1',
-        padding: compact ? '4px 8px' : '6px 10px',
-        borderRadius: '7px',
+        backgroundColor: isLight ? '#e2e8f0' : '#0b162c',
+        border: isLight ? '1px solid #cbd5e1' : '1px solid #334155',
+        padding: '3px',
+        borderRadius: '999px',
         cursor: 'pointer',
-        fontWeight: '700',
-        fontSize: compact ? '11px' : '12px',
-        display: 'flex',
+        display: 'inline-flex',
         alignItems: 'center',
-        gap: '4px',
-        whiteSpace: 'nowrap'
+        gap: '3px',
+        flexShrink: 0
       }}
     >
-      <span>{isLight ? '🌙' : '☀️'}</span>
-      <span>{isLight ? 'Dark' : 'Day'}</span>
+      <span style={{
+        width: size,
+        height: size,
+        borderRadius: '50%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: fSize,
+        backgroundColor: isLight ? '#ffffff' : 'transparent',
+        boxShadow: isLight ? '0 1px 4px rgba(15, 23, 42, 0.16)' : 'none',
+        opacity: isLight ? 1 : 0.55,
+        transition: 'all 0.2s ease'
+      }}>☀️</span>
+      <span style={{
+        width: size,
+        height: size,
+        borderRadius: '50%',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontSize: fSize,
+        backgroundColor: !isLight ? '#2563eb' : 'transparent',
+        boxShadow: !isLight ? '0 2px 6px rgba(37, 99, 235, 0.45)' : 'none',
+        opacity: !isLight ? 1 : 0.55,
+        transition: 'all 0.2s ease'
+      }}>🌙</span>
     </button>
   );
 };
@@ -2770,11 +2794,12 @@ function App() {
       }
 
       const link = document.createElement('a');
-      const studentName = (scoreData?.studentInfo?.name || 'STUDENT')
+      const studentName = (scoreData?.studentInfo?.name || 'Student')
         .trim()
-        .replace(/[^a-zA-Z0-9]/g, '_')
-        .replace(/_+/g, '_');
-      link.download = `JEE_Report_${studentName}.jpg`;
+        .replace(/[\\/:*?"<>|]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim() || 'Student';
+      link.download = `JEE_Score_${studentName}.jpg`;
       link.href = imgData;
       document.body.appendChild(link);
       link.click();
@@ -4227,28 +4252,10 @@ function App() {
                 }
               `}</style>
 
-              {/* Top Full-Page Action Bar (Back to Home + Download JPG) */}
+              {/* Top Full-Page Action Bar (Save Scorecard + Close X) */}
               <div id="modal-action-buttons" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', width: '100%' }}>
                 <button 
-                  onClick={closeFullPageReport}
-                  style={{
-                    flex: 1,
-                    backgroundColor: viewerTheme === 'light' ? '#ffffff' : 'rgba(30, 58, 138, 0.5)',
-                    color: viewerTheme === 'light' ? '#0f172a' : '#bfdbfe',
-                    border: viewerTheme === 'light' ? '1px solid #cbd5e1' : '1px solid #3b82f6',
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    fontWeight: '700',
-                    fontSize: '13px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}
-                >
-                  ← Back to Home
-                </button>
-                <button 
+                  type="button"
                   onClick={handleDownloadJPG}
                   disabled={downloading}
                   style={{
@@ -4267,10 +4274,32 @@ function App() {
                     boxShadow: '0 4px 12px rgba(37, 99, 235, 0.4)',
                     cursor: downloading ? 'not-allowed' : 'pointer'
                   }}
-                  title="Download JPG"
+                  title="Save Scorecard"
                 >
                   <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                  {downloading ? 'Downloading...' : 'Download JPG'}
+                  {downloading ? 'Saving...' : 'Save Scorecard'}
+                </button>
+                <button 
+                  type="button"
+                  onClick={closeFullPageReport}
+                  style={{
+                    flex: 1,
+                    backgroundColor: viewerTheme === 'light' ? '#dc2626' : '#ffffff',
+                    color: viewerTheme === 'light' ? '#ffffff' : '#dc2626',
+                    border: viewerTheme === 'light' ? '1px solid #b91c1c' : '1px solid #fecaca',
+                    padding: '10px 12px',
+                    borderRadius: '8px',
+                    fontWeight: '800',
+                    fontSize: '13px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <span>Close</span>
+                  <span>✕</span>
                 </button>
               </div>
 
@@ -4630,55 +4659,44 @@ function App() {
                     min-height: 100vh !important;
                   }
                 }
+                .report-hdr-lcr {
+                  display: grid;
+                  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+                  align-items: center;
+                  gap: 14px;
+                }
+                @media (max-width: 1120px) {
+                  .report-hdr-lcr {
+                    display: flex;
+                    flex-wrap: wrap;
+                    justify-content: space-between;
+                  }
+                }
               `}</style>
             
-              {/* Header: Back + Logo Left | Centered 2-Tabs Middle | Theme + Download Right */}
-              <div style={{ 
-                padding: isDownload ? '16px 25px' : '9px 26px', 
-                display: 'flex', 
-                flexWrap: isDownload ? 'nowrap' : 'wrap', 
-                justifyContent: 'space-between', 
-                alignItems: 'center', 
-                gap: '12px', 
-                borderBottom: isLight ? '1px solid #cbd5e1' : '1px solid #1e3a8a', 
-                background: isLight
-                  ? 'linear-gradient(90deg, #ffffff 0%, #eff6ff 50%, #ffffff 100%)'
-                  : 'linear-gradient(90deg, #071022 0%, #0d234a 50%, #071022 100%)' 
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  {!isDownload && (
-                    <button
-                      type="button"
-                      onClick={closeFullPageReport}
-                      style={{
-                        backgroundColor: isLight ? '#ffffff' : 'rgba(30, 58, 138, 0.45)',
-                        color: isLight ? '#1e293b' : '#bfdbfe',
-                        border: isLight ? '1px solid #cbd5e1' : '1px solid #3b82f6',
-                        padding: '7px 13px',
-                        borderRadius: '9px',
-                        cursor: 'pointer',
-                        fontSize: '12.5px',
-                        fontWeight: '700',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '5px',
-                        boxShadow: isLight ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
-                        whiteSpace: 'nowrap'
-                      }}
-                    >
-                      ← Back to Home
-                    </button>
-                  )}
-                  <div style={{ background: '#ffffff', borderRadius: '50%', padding: '3px', display: 'flex', boxShadow: isLight ? '0 1px 4px rgba(0,0,0,0.12)' : 'none' }}>
+              {/* Header: Logo Left | Centered 2-Tabs Middle | Theme + Save Scorecard + Close Right */}
+              <div
+                className={isDownload ? undefined : 'report-hdr-lcr'}
+                style={{ 
+                  padding: isDownload ? '16px 25px' : '9px 24px', 
+                  ...(isDownload ? { display: 'flex', flexWrap: 'nowrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px' } : {}),
+                  borderBottom: isLight ? '1px solid #cbd5e1' : '1px solid #1e3a8a', 
+                  background: isLight
+                    ? 'linear-gradient(90deg, #ffffff 0%, #eff6ff 50%, #ffffff 100%)'
+                    : 'linear-gradient(90deg, #071022 0%, #0d234a 50%, #071022 100%)' 
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '11px', justifySelf: 'start', minWidth: 0 }}>
+                  <div style={{ background: '#ffffff', borderRadius: '50%', padding: '3px', display: 'flex', flexShrink: 0, boxShadow: isLight ? '0 1px 4px rgba(0,0,0,0.12)' : 'none' }}>
                      <div style={{ width: isDownload ? '36px' : '32px', height: isDownload ? '36px' : '32px', background: 'linear-gradient(45deg, #3b82f6, #ef4444, #eab308, #22c55e)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                        <div style={{ width: isDownload ? '16px' : '14px', height: isDownload ? '16px' : '14px', backgroundColor: 'white', borderRadius: '50%' }}></div>
                      </div>
                   </div>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <h2 style={{ margin: 0, fontSize: isDownload ? '20px' : '16.5px', fontWeight: '800', color: isLight ? '#0f172a' : '#ffffff', letterSpacing: '0.4px' }}>JEE-Main Response Report</h2>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'nowrap' }}>
+                      <h2 style={{ margin: 0, fontSize: isDownload ? '20px' : '16px', fontWeight: '800', color: isLight ? '#0f172a' : '#ffffff', letterSpacing: '0.3px', whiteSpace: 'nowrap' }}>JEE-Main Response Report</h2>
                       {scoreData?.isSample && !isDownload && (
-                        <span style={{ backgroundColor: '#fef08a', color: '#854d0e', border: '1px solid #facc15', padding: '2px 8px', borderRadius: '9999px', fontSize: '10px', fontWeight: '800', letterSpacing: '0.4px' }}>
+                        <span style={{ backgroundColor: '#fef08a', color: '#854d0e', border: '1px solid #facc15', padding: '2px 8px', borderRadius: '9999px', fontSize: '10px', fontWeight: '800', letterSpacing: '0.4px', whiteSpace: 'nowrap', flexShrink: 0 }}>
                           ✨ SAMPLE DEMO
                         </span>
                       )}
@@ -4688,39 +4706,65 @@ function App() {
                 </div>
 
                 {!isDownload && (
-                  <ReportTabSwitcher
-                    reportTab={reportTab}
-                    setReportTab={setReportTab}
-                    totalQsCount={totalQsCount}
-                    isMobile={false}
-                    inlineHeader
-                    isLight={isLight}
-                  />
+                  <div style={{ justifySelf: 'center' }}>
+                    <ReportTabSwitcher
+                      reportTab={reportTab}
+                      setReportTab={setReportTab}
+                      totalQsCount={totalQsCount}
+                      isMobile={false}
+                      inlineHeader
+                      isLight={isLight}
+                    />
+                  </div>
                 )}
                 
                 {!isDownload && (
-                  <div id="modal-action-buttons" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <div id="modal-action-buttons" style={{ display: 'flex', alignItems: 'center', gap: '8px', justifySelf: 'end' }}>
                     <ThemeToggleButton viewerTheme={viewerTheme} setViewerTheme={setViewerTheme} />
                     <button 
+                      type="button"
                       onClick={handleDownloadJPG} 
                       disabled={downloading}
                       style={{ 
                         backgroundColor: downloading ? '#1d4ed8' : '#2563eb', 
                         color: '#ffffff', 
                         border: '1px solid #1d4ed8', 
-                        padding: '7px 14px', 
+                        padding: '7px 13px', 
                         borderRadius: '8px', 
                         cursor: downloading ? 'not-allowed' : 'pointer', 
                         fontWeight: '700', 
-                        fontSize: '12.5px', 
+                        fontSize: '12px', 
                         display: 'flex', 
                         alignItems: 'center', 
-                        gap: '5px' 
+                        gap: '5px',
+                        whiteSpace: 'nowrap'
                       }} 
-                      title="Download as JPG"
+                      title="Save Scorecard"
                     >
-                      <svg width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                      {downloading ? 'Downloading...' : 'Download JPG'}
+                      <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                      {downloading ? 'Saving...' : 'Save Scorecard'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={closeFullPageReport}
+                      style={{
+                        backgroundColor: isLight ? '#dc2626' : '#ffffff',
+                        color: isLight ? '#ffffff' : '#dc2626',
+                        border: isLight ? '1px solid #b91c1c' : '1px solid #fecaca',
+                        padding: '7px 12px',
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        fontSize: '12px',
+                        fontWeight: '800',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        whiteSpace: 'nowrap'
+                      }}
+                      title="Close Report"
+                    >
+                      <span>Close</span>
+                      <span>✕</span>
                     </button>
                   </div>
                 )}
