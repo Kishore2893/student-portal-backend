@@ -215,6 +215,8 @@ const QualifyingCutoffsSection = ({ isLight = false, isMobile = false }) => {
                 : (rIdx % 2 === 0 ? 'rgba(30, 41, 59, 0.55)' : 'rgba(15, 23, 42, 0.65)');
               const hoverBg = isLight ? '#eff6ff' : '#162b54';
 
+              const rowBorderCol = isLight ? '#e2e8f0' : 'rgba(148, 163, 184, 0.16)';
+
               return (
               <div
                 key={row.year}
@@ -226,10 +228,10 @@ const QualifyingCutoffsSection = ({ isLight = false, isMobile = false }) => {
                   gap: isMobile ? '5px' : '8px',
                   alignItems: 'center',
                   backgroundColor: isHover ? hoverBg : defaultBg,
-                  border: isHover
-                    ? `1px solid ${row.accent}`
-                    : (isLight ? '1px solid #e2e8f0' : '1px solid rgba(148, 163, 184, 0.14)'),
-                  borderLeft: `3px solid ${row.accent}`,
+                  borderTop: `1px solid ${rowBorderCol}`,
+                  borderRight: `1px solid ${rowBorderCol}`,
+                  borderBottom: `1px solid ${rowBorderCol}`,
+                  borderLeft: `${isHover ? '5px' : '3px'} solid ${row.accent}`,
                   borderRadius: '10px',
                   padding: isMobile ? '5px 0' : '7px 0',
                   boxShadow: isHover ? '0 4px 14px rgba(37, 99, 235, 0.16)' : 'none',
