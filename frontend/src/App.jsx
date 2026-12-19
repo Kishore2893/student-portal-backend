@@ -114,6 +114,32 @@ const ThemeToggleButton = ({ viewerTheme, setViewerTheme, compact = false }) => 
   );
 };
 
+const CloseReportButton = ({ isLight = false, onClick, compact = false, flex = false, title = 'Close' }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    title={title}
+    style={{
+      ...(flex ? { flex: 1, justifyContent: 'center' } : {}),
+      backgroundColor: isLight ? '#dc2626' : '#ffffff',
+      color: isLight ? '#ffffff' : '#dc2626',
+      border: isLight ? '1px solid #b91c1c' : '1px solid #fecaca',
+      padding: flex ? '10px 12px' : (compact ? '5px 11px' : '7px 12px'),
+      borderRadius: '8px',
+      cursor: 'pointer',
+      fontSize: flex ? '13px' : '12px',
+      fontWeight: '800',
+      display: 'flex',
+      alignItems: 'center',
+      gap: flex ? '6px' : '5px',
+      whiteSpace: 'nowrap'
+    }}
+  >
+    <span>Close</span>
+    <span>✕</span>
+  </button>
+);
+
 // Official NTA JEE Main Paper 1 (B.E./B.Tech) Qualifying Cutoffs for JEE (Advanced) (2019–2026)
 const QUALIFYING_CUTOFF_CATEGORIES = [
   { key: 'year', label: 'Year', gradient: null },
@@ -966,22 +992,7 @@ const QuestionDetailModal = ({ filteredQuestions, selectedIdx, subjectName, onCl
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             {setViewerTheme && <ThemeToggleButton viewerTheme={viewerTheme} setViewerTheme={setViewerTheme} compact />}
-            <button
-              type="button"
-              onClick={onClose}
-              style={{
-                backgroundColor: isLight ? '#ffffff' : '#1e293b',
-                color: isLight ? '#0f172a' : '#e2e8f0',
-                border: isLight ? '1px solid #cbd5e1' : '1px solid #475569',
-                padding: '5px 11px',
-                borderRadius: '8px',
-                cursor: 'pointer',
-                fontSize: '12px',
-                fontWeight: '700'
-              }}
-            >
-              Close ✕
-            </button>
+            <CloseReportButton isLight={isLight} onClick={onClose} compact title="Close Question" />
           </div>
         </div>
 
@@ -4279,28 +4290,7 @@ function App() {
                   <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                   {downloading ? 'Saving...' : 'Save Scorecard'}
                 </button>
-                <button 
-                  type="button"
-                  onClick={closeFullPageReport}
-                  style={{
-                    flex: 1,
-                    backgroundColor: viewerTheme === 'light' ? '#dc2626' : '#ffffff',
-                    color: viewerTheme === 'light' ? '#ffffff' : '#dc2626',
-                    border: viewerTheme === 'light' ? '1px solid #b91c1c' : '1px solid #fecaca',
-                    padding: '10px 12px',
-                    borderRadius: '8px',
-                    fontWeight: '800',
-                    fontSize: '13px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '6px'
-                  }}
-                >
-                  <span>Close</span>
-                  <span>✕</span>
-                </button>
+                <CloseReportButton isLight={viewerTheme === 'light'} onClick={closeFullPageReport} flex title="Close Report" />
               </div>
 
               {/* Main Scorecard Card */}
@@ -4744,28 +4734,7 @@ function App() {
                       <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                       {downloading ? 'Saving...' : 'Save Scorecard'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={closeFullPageReport}
-                      style={{
-                        backgroundColor: isLight ? '#dc2626' : '#ffffff',
-                        color: isLight ? '#ffffff' : '#dc2626',
-                        border: isLight ? '1px solid #b91c1c' : '1px solid #fecaca',
-                        padding: '7px 12px',
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        fontSize: '12px',
-                        fontWeight: '800',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '5px',
-                        whiteSpace: 'nowrap'
-                      }}
-                      title="Close Report"
-                    >
-                      <span>Close</span>
-                      <span>✕</span>
-                    </button>
+                    <CloseReportButton isLight={isLight} onClick={closeFullPageReport} title="Close Report" />
                   </div>
                 )}
               </div>
