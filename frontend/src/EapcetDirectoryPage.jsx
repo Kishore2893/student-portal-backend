@@ -175,7 +175,7 @@ export const EapcetMainBanner = ({ onOpenDirectory }) => {
                 STATE ENGINEERING COUNSELLING • OFFICIAL APSCHE &amp; TGCHE DATA
               </span>
               <span style={{ background: '#dc2626', color: '#ffffff', padding: '3px 9px', borderRadius: '999px', fontSize: '10px', fontWeight: 900 }}>
-                NEW • AP &amp; TELANGANA
+                • AP &amp; TELANGANA
               </span>
             </div>
             <h2 style={{ margin: 0, fontSize: '21px', fontWeight: 900, color: '#0f172a', lineHeight: 1.25 }}>
