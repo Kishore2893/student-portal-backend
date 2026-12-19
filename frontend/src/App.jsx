@@ -113,6 +113,7 @@ const JEE_MAIN_OFFICIAL_QUALIFYING_CUTOFFS = [
 ];
 
 const QualifyingCutoffsSection = ({ isLight = false, isMobile = false }) => {
+  const [hoveredYear, setHoveredYear] = useState(null);
   const gridCols = isMobile
     ? '70px 1.25fr 1fr 1fr 1fr 1fr 1fr'
     : '92px 1.25fr 1fr 1fr 1fr 1fr 1fr';
@@ -207,21 +208,34 @@ const QualifyingCutoffsSection = ({ isLight = false, isMobile = false }) => {
 
           {/* Year-Wise Rows */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? '5px' : '6px' }}>
-            {JEE_MAIN_OFFICIAL_QUALIFYING_CUTOFFS.map((row, rIdx) => (
+            {JEE_MAIN_OFFICIAL_QUALIFYING_CUTOFFS.map((row, rIdx) => {
+              const isHover = hoveredYear === row.year;
+              const defaultBg = isLight
+                ? (rIdx % 2 === 0 ? '#f8fafc' : '#ffffff')
+                : (rIdx % 2 === 0 ? 'rgba(30, 41, 59, 0.55)' : 'rgba(15, 23, 42, 0.65)');
+              const hoverBg = isLight ? '#eff6ff' : '#162b54';
+
+              return (
               <div
                 key={row.year}
+                onMouseEnter={() => setHoveredYear(row.year)}
+                onMouseLeave={() => setHoveredYear(null)}
                 style={{
                   display: 'grid',
                   gridTemplateColumns: gridCols,
                   gap: isMobile ? '5px' : '8px',
                   alignItems: 'center',
-                  backgroundColor: isLight
-                    ? (rIdx % 2 === 0 ? '#f8fafc' : '#ffffff')
-                    : (rIdx % 2 === 0 ? 'rgba(30, 41, 59, 0.55)' : 'rgba(15, 23, 42, 0.65)'),
-                  border: isLight ? '1px solid #e2e8f0' : '1px solid rgba(148, 163, 184, 0.14)',
+                  backgroundColor: isHover ? hoverBg : defaultBg,
+                  border: isHover
+                    ? `1px solid ${row.accent}`
+                    : (isLight ? '1px solid #e2e8f0' : '1px solid rgba(148, 163, 184, 0.14)'),
                   borderLeft: `3px solid ${row.accent}`,
                   borderRadius: '10px',
-                  padding: isMobile ? '5px 0' : '7px 0'
+                  padding: isMobile ? '5px 0' : '7px 0',
+                  boxShadow: isHover ? '0 4px 14px rgba(37, 99, 235, 0.16)' : 'none',
+                  transform: isHover ? 'translateY(-1px)' : 'none',
+                  transition: 'background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease',
+                  cursor: 'default'
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
@@ -234,7 +248,7 @@ const QualifyingCutoffsSection = ({ isLight = false, isMobile = false }) => {
                     fontSize: isMobile ? '11px' : '12.5px',
                     fontWeight: '800',
                     textAlign: 'center',
-                    boxShadow: row.year === '2026' ? '0 2px 8px rgba(37, 99, 235, 0.32)' : 'none'
+                    boxShadow: isHover || row.year === '2026' ? '0 2px 8px rgba(37, 99, 235, 0.35)' : 'none'
                   }}>
                     {row.year}
                   </span>
@@ -245,8 +259,10 @@ const QualifyingCutoffsSection = ({ isLight = false, isMobile = false }) => {
                     style={{
                       textAlign: 'center',
                       fontSize: isMobile ? '11px' : '13px',
-                      fontWeight: k === 'crl' ? '800' : '600',
-                      color: isLight ? (k === 'crl' ? '#0f172a' : '#1e293b') : (k === 'crl' ? '#ffffff' : '#f1f5f9'),
+                      fontWeight: k === 'crl' || isHover ? '800' : '600',
+                      color: isHover
+                        ? (isLight ? '#1d4ed8' : '#ffffff')
+                        : (isLight ? (k === 'crl' ? '#0f172a' : '#1e293b') : (k === 'crl' ? '#ffffff' : '#f1f5f9')),
                       fontVariantNumeric: 'tabular-nums',
                       whiteSpace: 'nowrap'
                     }}
@@ -255,7 +271,8 @@ const QualifyingCutoffsSection = ({ isLight = false, isMobile = false }) => {
                   </div>
                 ))}
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
@@ -1895,7 +1912,14 @@ const QuickGuideSection = () => {
           display: flex;
           align-items: center;
           gap: 12px;
-          margin-bottom: 16px;
+          margin-bottom: 14px;
+        }
+        .guide-card-body {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 9px;
         }
         .guide-ico-wrap {
           width: 44px;
@@ -1921,19 +1945,20 @@ const QuickGuideSection = () => {
         }
         .guide-step-row {
           display: flex;
-          align-items: flex-start;
+          align-items: center;
           gap: 10px;
-          margin-bottom: 10px;
-          background: rgba(255, 255, 255, 0.88);
-          padding: 8px 10px;
+          background: rgba(255, 255, 255, 0.9);
+          padding: 9px 11px;
           border-radius: 10px;
-          border: 1px solid rgba(255, 255, 255, 0.95);
+          border: 1px solid rgba(255, 255, 255, 0.96);
+          min-height: 42px;
+          box-sizing: border-box;
         }
         .guide-step-badge {
           background: #2563eb;
           color: #ffffff;
-          width: 20px;
-          height: 20px;
+          width: 21px;
+          height: 21px;
           border-radius: 50%;
           display: flex;
           align-items: center;
@@ -1941,24 +1966,24 @@ const QuickGuideSection = () => {
           font-size: 11px;
           font-weight: 800;
           flex-shrink: 0;
-          margin-top: 1px;
         }
         .guide-step-text {
           font-size: 12px;
-          color: #334155;
-          line-height: 1.5;
+          color: #1e293b;
+          line-height: 1.4;
         }
         .guide-feat-pill {
-          padding: 8px 12px;
+          padding: 9px 11px;
           background: rgba(255, 255, 255, 0.9);
-          border: 1px solid rgba(255, 255, 255, 0.95);
+          border: 1px solid rgba(255, 255, 255, 0.96);
           border-radius: 10px;
           font-size: 12px;
           color: #1e293b;
-          margin-bottom: 8px;
           display: flex;
           align-items: center;
-          gap: 6px;
+          gap: 10px;
+          min-height: 42px;
+          box-sizing: border-box;
         }
         @media (max-width: 900px) {
           .guide-grid {
@@ -1981,20 +2006,26 @@ const QuickGuideSection = () => {
             <div className="guide-ico-wrap" style={{ background: '#ffffff', border: '1px solid #bfdbfe', boxShadow: '0 2px 6px rgba(37, 99, 235, 0.08)' }}>📋</div>
             <div>
               <div className="guide-card-title">How to Calculate?</div>
-              <div className="guide-card-sub">Simple 3-step evaluation</div>
+              <div className="guide-card-sub">Simple 4-step evaluation</div>
             </div>
           </div>
-          <div className="guide-step-row">
-            <div className="guide-step-badge">1</div>
-            <div className="guide-step-text"><b>Copy URL:</b> Copy your official response sheet link.</div>
-          </div>
-          <div className="guide-step-row">
-            <div className="guide-step-badge">2</div>
-            <div className="guide-step-text"><b>Paste in Box:</b> Paste link into input field above.</div>
-          </div>
-          <div className="guide-step-row" style={{ marginBottom: 0 }}>
-            <div className="guide-step-badge">3</div>
-            <div className="guide-step-text"><b>View Result:</b> Click "View Result" to see & download scorecard.</div>
+          <div className="guide-card-body">
+            <div className="guide-step-row">
+              <div className="guide-step-badge">1</div>
+              <div className="guide-step-text"><b>Copy URL:</b> Copy your NTA response sheet link.</div>
+            </div>
+            <div className="guide-step-row">
+              <div className="guide-step-badge">2</div>
+              <div className="guide-step-text"><b>Paste in Box:</b> Paste link into input field above.</div>
+            </div>
+            <div className="guide-step-row">
+              <div className="guide-step-badge">3</div>
+              <div className="guide-step-text"><b>Calculate Score:</b> Click button for instant marks.</div>
+            </div>
+            <div className="guide-step-row">
+              <div className="guide-step-badge">4</div>
+              <div className="guide-step-text"><b>Review &amp; Save:</b> Check 75 Qs &amp; download JPG.</div>
+            </div>
           </div>
         </div>
 
@@ -2003,31 +2034,31 @@ const QuickGuideSection = () => {
           <div className="guide-card-head">
             <div className="guide-ico-wrap" style={{ background: '#ffffff', border: '1px solid #bfdbfe', boxShadow: '0 2px 6px rgba(37, 99, 235, 0.08)' }}>⚖️</div>
             <div>
-              <div className="guide-card-title">Marking & Exam Pattern</div>
+              <div className="guide-card-title">Marking &amp; Exam Pattern</div>
               <div className="guide-card-sub">Official NTA JEE Pattern</div>
             </div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
-            <div style={{ background: 'rgba(255, 255, 255, 0.9)', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '6px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ color: '#166534', fontWeight: 700, fontSize: '11.5px' }}>✓ Correct</span>
-              <span style={{ background: '#22c55e', color: 'white', borderRadius: '4px', padding: '1px 6px', fontSize: '11px', fontWeight: 800 }}>+4</span>
+          <div className="guide-card-body">
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', minHeight: '42px' }}>
+              <div style={{ background: 'rgba(255, 255, 255, 0.92)', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '8px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ color: '#166534', fontWeight: 700, fontSize: '11.5px' }}>✓ Correct</span>
+                <span style={{ background: '#22c55e', color: 'white', borderRadius: '4px', padding: '2px 7px', fontSize: '11px', fontWeight: 800 }}>+4</span>
+              </div>
+              <div style={{ background: 'rgba(255, 255, 255, 0.92)', border: '1px solid #fecaca', borderRadius: '10px', padding: '8px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ color: '#991b1b', fontWeight: 700, fontSize: '11.5px' }}>✗ Wrong</span>
+                <span style={{ background: '#ef4444', color: 'white', borderRadius: '4px', padding: '2px 7px', fontSize: '11px', fontWeight: 800 }}>-1</span>
+              </div>
             </div>
-            <div style={{ background: 'rgba(255, 255, 255, 0.9)', border: '1px solid #fecaca', borderRadius: '8px', padding: '6px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ color: '#991b1b', fontWeight: 700, fontSize: '11.5px' }}>✗ Wrong</span>
-              <span style={{ background: '#ef4444', color: 'white', borderRadius: '4px', padding: '1px 6px', fontSize: '11px', fontWeight: 800 }}>-1</span>
-            </div>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', background: 'rgba(255, 255, 255, 0.9)', border: '1px solid rgba(255, 255, 255, 0.95)', borderRadius: '10px' }}>
-              <div style={{ width: '26px', height: '26px', borderRadius: '8px', background: '#eff6ff', color: '#2563eb', fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>📚</div>
+            <div className="guide-feat-pill">
+              <div style={{ width: '24px', height: '24px', borderRadius: '7px', background: '#eff6ff', color: '#2563eb', fontSize: '12.5px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>📚</div>
               <div style={{ fontSize: '12px', color: '#1e293b', lineHeight: 1.4 }}><b>Subjects:</b> Physics, Chemistry, Mathematics</div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', background: 'rgba(255, 255, 255, 0.9)', border: '1px solid rgba(255, 255, 255, 0.95)', borderRadius: '10px' }}>
-              <div style={{ width: '26px', height: '26px', borderRadius: '8px', background: '#f0fdf4', color: '#16a34a', fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>📝</div>
+            <div className="guide-feat-pill">
+              <div style={{ width: '24px', height: '24px', borderRadius: '7px', background: '#f0fdf4', color: '#16a34a', fontSize: '12.5px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>📝</div>
               <div style={{ fontSize: '12px', color: '#1e293b', lineHeight: 1.4 }}><b>75 Questions:</b> 20 MCQs + 5 NV per Subject</div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', background: 'rgba(255, 255, 255, 0.9)', border: '1px solid rgba(255, 255, 255, 0.95)', borderRadius: '10px' }}>
-              <div style={{ width: '26px', height: '26px', borderRadius: '8px', background: '#faf5ff', color: '#7c3aed', fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>⏱️</div>
+            <div className="guide-feat-pill">
+              <div style={{ width: '24px', height: '24px', borderRadius: '7px', background: '#faf5ff', color: '#7c3aed', fontSize: '12.5px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>⏱️</div>
               <div style={{ fontSize: '12px', color: '#1e293b', lineHeight: 1.4 }}><b>Exam Specs:</b> 300 Max Marks • 3 Hours Duration</div>
             </div>
           </div>
@@ -2039,20 +2070,21 @@ const QuickGuideSection = () => {
             <div className="guide-ico-wrap" style={{ background: '#ffffff', border: '1px solid #bfdbfe', boxShadow: '0 2px 6px rgba(37, 99, 235, 0.08)' }}>🚀</div>
             <div>
               <div className="guide-card-title">Key Features</div>
-              <div className="guide-card-sub">Fast, Safe & Accurate</div>
+              <div className="guide-card-sub">Fast, Safe &amp; Accurate</div>
             </div>
           </div>
-          <div className="guide-feat-pill">
-            <span style={{ color: '#16a34a', fontWeight: 'bold' }}>✓</span>
-            <span><b>No Login Required:</b> 100% free instant evaluation.</span>
-          </div>
-          <div className="guide-feat-pill">
-            <span style={{ color: '#16a34a', fontWeight: 'bold' }}>✓</span>
-            <span><b>Section A & B Matrix:</b> Deep subject-wise analysis.</span>
-          </div>
-          <div className="guide-feat-pill" style={{ marginBottom: 0 }}>
-            <span style={{ color: '#16a34a', fontWeight: 'bold' }}>✓</span>
-            <span><b>Downloadable Card:</b> High-res JPG export in 1 click.</span>
+          <div className="guide-card-body">
+            {[
+              { title: 'No Login Required:', desc: '100% free instant evaluation.' },
+              { title: 'Section A & B Matrix:', desc: 'Deep subject-wise analysis.' },
+              { title: '75 Qs & Solutions:', desc: 'Short tricks & clear steps.' },
+              { title: 'Cutoffs & JPG:', desc: '2019–2026 NTA data & 1-click JPG.' },
+            ].map((feat) => (
+              <div key={feat.title} className="guide-feat-pill">
+                <span style={{ width: '20px', height: '20px', borderRadius: '50%', background: '#dcfce7', color: '#15803d', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px', fontWeight: 900, flexShrink: 0 }}>✓</span>
+                <span style={{ lineHeight: 1.4 }}><b>{feat.title}</b> {feat.desc}</span>
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -2102,7 +2134,7 @@ const FaqAccordion = () => {
       a: "Yes! Inside the Question Paper tab, click any question row to open the popup modal and view both a 30-Sec Short Method / Formula and a Clear Step-by-Step Solution verified against the official NTA key, with side-by-side or single-tab viewing."
     },
     {
-      q: "What is included in the AP & TG EAPCET Colleges Directory & Seat Pathways Guide?",
+      q: "What is in the AP & TG EAPCET Colleges Directory & Seat Pathways Guide?",
       a: "You can browse AP EAPCET (APSCHE) and TG EAPCET (TGCHE) engineering colleges with EAPCET codes, official college websites, district/branch filters, 70% Cat-A Convener vs 30% Cat-B Management (JEE Main / EAPCET / IPE %) splits, Boys/Girls reservation cutoffs, and all 6 admission pathways (Convener, Cat-B/NRI, Spot, Sliding, ECET, and Minority/Univ tracks)."
     },
     {
@@ -2110,7 +2142,7 @@ const FaqAccordion = () => {
       a: "Yes! Every scorecard report displays the verified official NTA category-wise qualifying cutoff percentiles from 2019 to 2026 (CRL, GEN-EWS, OBC-NCL, SC, ST, and PwD/PwBD) — including 2026 CRL (93.4123549), GEN-EWS (82.4164528), OBC-NCL (80.9232583), SC (63.9172792), ST (52.0174712), and PwBD (0.0023186) — right below your marks summary."
     },
     {
-      q: "What is the difference between JEE Main Qualifying Cutoff and JoSAA Admission Cutoff?",
+      q: "What is the difference between Qualifying Cutoff and JoSAA Cutoff?",
       a: "The NTA Qualifying Cutoff percentile only determines eligibility to register for JEE (Advanced). Actual seat allotment into IITs, NITs, IIITs, and GFTIs via JoSAA depends on your CRL / Category Rank, Home State vs Other State quota, Gender pool, and program-wise closing ranks."
     }
   ];
@@ -2178,6 +2210,12 @@ const FaqAccordion = () => {
           cursor: pointer;
           user-select: none;
           gap: 12px;
+          box-sizing: border-box;
+        }
+        @media (min-width: 861px) {
+          .faq-header {
+            min-height: 76px;
+          }
         }
         .faq-title {
           font-size: 14.5px;
@@ -4326,11 +4364,10 @@ function App() {
 
                   {/* User-Suggested Subject Score Matrix Table: Rows = Maths, Physics, Chem; Cols = Sec A, Sec B */}
                   <div style={{ backgroundColor: '#f8fafc', borderRadius: '10px', padding: '8px 6px' }}>
-                    <div style={{ margin: '0 0 6px 0', fontSize: '12px', color: '#0f172a', fontWeight: '800' }}>Subject Score Matrix Table</div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '82px 1fr 1fr', gap: '4px', alignItems: 'center' }}>
-                      <div></div>
-                      <div style={{ backgroundColor: '#e0e7ff', color: '#4338ca', borderRadius: '6px', padding: '5px 2px', textAlign: 'center', fontWeight: '800', fontSize: '10.5px' }}>Section A</div>
-                      <div style={{ backgroundColor: '#bae6fd', color: '#0369a1', borderRadius: '6px', padding: '5px 2px', textAlign: 'center', fontWeight: '800', fontSize: '10.5px' }}>Section B</div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '86px 1fr 1fr', gap: '4px', alignItems: 'center' }}>
+                      <div style={{ backgroundColor: '#e2e8f0', border: '1px solid #cbd5e1', color: '#0f172a', borderRadius: '6px', padding: '4px 3px', textAlign: 'center', fontWeight: '800', fontSize: '8.5px', lineHeight: 1.15 }}>Subject Score<br />Matrix Table</div>
+                      <div style={{ backgroundColor: '#e0e7ff', color: '#4338ca', borderRadius: '6px', padding: '6px 2px', textAlign: 'center', fontWeight: '800', fontSize: '10.5px' }}>Section A</div>
+                      <div style={{ backgroundColor: '#bae6fd', color: '#0369a1', borderRadius: '6px', padding: '6px 2px', textAlign: 'center', fontWeight: '800', fontSize: '10.5px' }}>Section B</div>
 
                       {[
                         { name: 'Mathematics', key: 'Mathematics', grad: 'linear-gradient(90deg, #1e3a8a, #3b82f6)' },
@@ -4727,41 +4764,55 @@ function App() {
                 </div>
 
                 {/* Subject Score Matrix Table */}
-                <div style={{ backgroundColor: isLight ? '#ffffff' : '#f8fafc', border: isLight ? '1px solid #cbd5e1' : 'none', borderRadius: isDownload ? '12px' : '14px', padding: isDownload ? '15px' : '12px 16px', marginBottom: isDownload ? '15px' : '0px', flex: isDownload ? undefined : '0 0 auto', display: 'block' }}>
-                  <h3 style={{ margin: isDownload ? '0 0 10px 0' : '0 0 8px 0', fontSize: isDownload ? '16px' : '15px', color: '#0f172a' }}>Subject Score Matrix Table</h3>
+                <div style={{ backgroundColor: isLight ? '#ffffff' : '#f8fafc', border: isLight ? '1px solid #cbd5e1' : 'none', borderRadius: isDownload ? '12px' : '14px', padding: isDownload ? '14px 15px' : '12px 16px', marginBottom: isDownload ? '15px' : '0px', flex: isDownload ? undefined : '0 0 auto', display: 'block' }}>
                   <div style={{ overflow: 'visible' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: isDownload ? '110px 1fr 1fr 1fr' : '120px 1fr 1fr 1fr', gap: isDownload ? '10px' : '9px' }}>
-                      <div></div>
-                      <div style={{ background: 'linear-gradient(90deg, #1e3a8a, #3b82f6)', color: 'white', textAlign: 'center', padding: isDownload ? '8px' : '8px', borderRadius: '25px', fontWeight: 'bold', fontSize: isDownload ? '12.5px' : '13.5px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Mathematics</div>
-                      <div style={{ background: 'linear-gradient(90deg, #14532d, #22c55e)', color: 'white', textAlign: 'center', padding: isDownload ? '8px' : '8px', borderRadius: '25px', fontWeight: 'bold', fontSize: isDownload ? '12.5px' : '13.5px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Physics</div>
-                      <div style={{ background: 'linear-gradient(90deg, #b45309, #eab308)', color: 'white', textAlign: 'center', padding: isDownload ? '8px' : '8px', borderRadius: '25px', fontWeight: 'bold', fontSize: isDownload ? '12.5px' : '13.5px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Chemistry</div>
+                    <div style={{ display: 'grid', gridTemplateColumns: isDownload ? '118px 1fr 1fr 1fr' : '126px 1fr 1fr 1fr', gap: isDownload ? '9px' : '9px', alignItems: 'stretch' }}>
+                      <div style={{
+                        backgroundColor: '#e2e8f0',
+                        border: '1px solid #cbd5e1',
+                        color: '#0f172a',
+                        borderRadius: '10px',
+                        padding: '5px 8px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        textAlign: 'center',
+                        fontSize: isDownload ? '11.5px' : '12px',
+                        fontWeight: '800',
+                        lineHeight: '1.2'
+                      }}>
+                        Subject Score<br />Matrix Table
+                      </div>
+                      <div style={{ background: 'linear-gradient(90deg, #1e3a8a, #3b82f6)', color: 'white', textAlign: 'center', padding: '9px 8px', borderRadius: '25px', fontWeight: 'bold', fontSize: isDownload ? '12.5px' : '13.5px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Mathematics</div>
+                      <div style={{ background: 'linear-gradient(90deg, #14532d, #22c55e)', color: 'white', textAlign: 'center', padding: '9px 8px', borderRadius: '25px', fontWeight: 'bold', fontSize: isDownload ? '12.5px' : '13.5px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Physics</div>
+                      <div style={{ background: 'linear-gradient(90deg, #b45309, #eab308)', color: 'white', textAlign: 'center', padding: '9px 8px', borderRadius: '25px', fontWeight: 'bold', fontSize: isDownload ? '12.5px' : '13.5px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>Chemistry</div>
 
-                      <div style={{ backgroundColor: '#e0e7ff', borderRadius: isDownload ? '10px' : '11px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', color: '#4338ca', padding: isDownload ? '10px' : '10px', fontSize: isDownload ? '12.5px' : '14px' }}>Section A</div>
                       {[
-                        { subj: 'Mathematics', sec: 'A' },
-                        { subj: 'Physics', sec: 'A' },
-                        { subj: 'Chemistry', sec: 'A' }
-                      ].map((item, idx) => (
-                        <div key={`A-${idx}`} style={{ backgroundColor: '#eef2ff', borderRadius: isDownload ? '10px' : '11px', padding: isDownload ? '10px' : '9px 14px', border: '1px solid #a5b4fc', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: isDownload ? '0px' : '3px' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: isDownload ? '2px' : '0px', fontSize: isDownload ? '12.5px' : '13.5px' }}><span style={{color: '#4f46e5'}}>Positive (+)</span> <span style={{ fontWeight: 'bold', color: '#16a34a' }}>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Positive`] ?? 0}</span></div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: isDownload ? '2px' : '0px', fontSize: isDownload ? '12.5px' : '13.5px' }}><span style={{color: '#4f46e5'}}>Negative (-)</span> <span style={{ fontWeight: 'bold', color: '#ef4444' }}>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Negative`] ?? 0}</span></div>
-                          <div style={{ borderTop: '1px solid #a5b4fc', margin: isDownload ? '4px 0' : '2px 0' }}></div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', color: '#312e81', fontWeight: '800', fontSize: isDownload ? '13.5px' : '14.5px' }}><span>Total</span> <span>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Total`] ?? 0}</span></div>
-                        </div>
-                      ))}
-
-                      <div style={{ backgroundColor: '#bae6fd', borderRadius: isDownload ? '10px' : '11px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', color: '#0369a1', padding: isDownload ? '10px' : '10px', fontSize: isDownload ? '12.5px' : '14px' }}>Section B</div>
-                      {[
-                        { subj: 'Mathematics', sec: 'B' },
-                        { subj: 'Physics', sec: 'B' },
-                        { subj: 'Chemistry', sec: 'B' }
-                      ].map((item, idx) => (
-                        <div key={`B-${idx}`} style={{ backgroundColor: '#e0f2fe', borderRadius: isDownload ? '10px' : '11px', padding: isDownload ? '10px' : '9px 14px', border: '1px solid #7dd3fc', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: isDownload ? '0px' : '3px' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: isDownload ? '2px' : '0px', fontSize: isDownload ? '12.5px' : '13.5px' }}><span style={{color: '#0369a1'}}>Positive (+)</span> <span style={{ fontWeight: 'bold', color: '#16a34a' }}>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Positive`] ?? 0}</span></div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: isDownload ? '2px' : '0px', fontSize: isDownload ? '12.5px' : '13.5px' }}><span style={{color: '#0369a1'}}>Negative (-)</span> <span style={{ fontWeight: 'bold', color: '#ef4444' }}>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Negative`] ?? 0}</span></div>
-                          <div style={{ borderTop: '1px solid #7dd3fc', margin: isDownload ? '4px 0' : '2px 0' }}></div>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', color: '#0c4a6e', fontWeight: '800', fontSize: isDownload ? '13.5px' : '14.5px' }}><span>Total</span> <span>{scoreData.subjects?.[item.subj]?.[`sec${item.sec}Total`] ?? 0}</span></div>
-                        </div>
+                        { sec: 'A', lblBg: '#e0e7ff', lblCol: '#4338ca', cellBg: '#eef2ff', cellBorder: '#a5b4fc', segCol: '#4f46e5', divCol: 'rgba(99, 102, 241, 0.35)', chipBg: '#312e81' },
+                        { sec: 'B', lblBg: '#bae6fd', lblCol: '#0369a1', cellBg: '#e0f2fe', cellBorder: '#7dd3fc', segCol: '#0369a1', divCol: 'rgba(14, 116, 144, 0.28)', chipBg: '#0c4a6e' }
+                      ].map((rowCfg) => (
+                        <React.Fragment key={rowCfg.sec}>
+                          <div style={{ backgroundColor: rowCfg.lblBg, borderRadius: isDownload ? '10px' : '11px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800', color: rowCfg.lblCol, padding: '10px', fontSize: isDownload ? '12.5px' : '13.5px' }}>
+                            Section {rowCfg.sec}
+                          </div>
+                          {['Mathematics', 'Physics', 'Chemistry'].map((subj) => (
+                            <div key={`${rowCfg.sec}-${subj}`} style={{ backgroundColor: rowCfg.cellBg, borderRadius: isDownload ? '10px' : '11px', padding: isDownload ? '8px 9px' : '8px 11px', border: `1px solid ${rowCfg.cellBorder}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: isDownload ? '4px' : '6px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: isDownload ? '3px' : '4px', fontSize: isDownload ? '11.5px' : '12.5px', fontWeight: '700', whiteSpace: 'nowrap' }}>
+                                <span style={{ color: rowCfg.segCol }}>Positive</span>
+                                <span style={{ fontWeight: '800', color: '#15803d', fontSize: isDownload ? '12.5px' : '13px' }}>{scoreData.subjects?.[subj]?.[`sec${rowCfg.sec}Positive`] ?? 0}</span>
+                              </div>
+                              <div style={{ width: '1px', height: isDownload ? '16px' : '18px', backgroundColor: rowCfg.divCol, flexShrink: 0 }}></div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: isDownload ? '3px' : '4px', fontSize: isDownload ? '11.5px' : '12.5px', fontWeight: '700', whiteSpace: 'nowrap' }}>
+                                <span style={{ color: rowCfg.segCol }}>Negative</span>
+                                <span style={{ fontWeight: '800', color: '#dc2626', fontSize: isDownload ? '12.5px' : '13px' }}>{scoreData.subjects?.[subj]?.[`sec${rowCfg.sec}Negative`] ?? 0}</span>
+                              </div>
+                              <div style={{ width: '1px', height: isDownload ? '16px' : '18px', backgroundColor: rowCfg.divCol, flexShrink: 0 }}></div>
+                              <div style={{ backgroundColor: rowCfg.chipBg, color: '#ffffff', borderRadius: isDownload ? '6px' : '7px', padding: isDownload ? '4px 8px' : '4px 9px', fontSize: isDownload ? '11.5px' : '12.5px', fontWeight: '800', whiteSpace: 'nowrap' }}>
+                                Total: {scoreData.subjects?.[subj]?.[`sec${rowCfg.sec}Total`] ?? 0}
+                              </div>
+                            </div>
+                          ))}
+                        </React.Fragment>
                       ))}
                     </div>
                   </div>
