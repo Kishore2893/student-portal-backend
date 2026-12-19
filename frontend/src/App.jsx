@@ -90,6 +90,193 @@ const ThemeToggleButton = ({ viewerTheme, setViewerTheme, compact = false }) => 
   );
 };
 
+// Official NTA JEE Main Paper 1 (B.E./B.Tech) Qualifying Cutoffs for JEE (Advanced) (2019–2026)
+const QUALIFYING_CUTOFF_CATEGORIES = [
+  { key: 'year', label: 'Year', gradient: null },
+  { key: 'crl', label: 'Common Rank List (CRL)', gradient: 'linear-gradient(90deg, #1d4ed8, #3b82f6)' },
+  { key: 'ews', label: 'GEN-EWS', gradient: 'linear-gradient(90deg, #0e7490, #06b6d4)' },
+  { key: 'obc', label: 'OBC-NCL', gradient: 'linear-gradient(90deg, #b45309, #f59e0b)' },
+  { key: 'sc', label: 'SC', gradient: 'linear-gradient(90deg, #047857, #10b981)' },
+  { key: 'st', label: 'ST', gradient: 'linear-gradient(90deg, #6d28d9, #8b5cf6)' },
+  { key: 'pwd', label: 'PwD / PwBD', gradient: 'linear-gradient(90deg, #be123c, #f43f5e)' },
+];
+
+const JEE_MAIN_OFFICIAL_QUALIFYING_CUTOFFS = [
+  { year: '2026', crl: '93.4123549', ews: '82.4164528', obc: '80.9232583', sc: '63.9172792', st: '52.0174712', pwd: '0.0023186', accent: '#3b82f6', chipBg: 'linear-gradient(135deg, #2563eb, #1d4ed8)' },
+  { year: '2025', crl: '93.1023262', ews: '80.3830119', obc: '79.4313582', sc: '61.1526933', st: '47.9026465', pwd: '0.0079349', accent: '#6366f1', chipBg: 'linear-gradient(135deg, #4f46e5, #4338ca)' },
+  { year: '2024', crl: '93.2362181', ews: '81.3266412', obc: '79.6757881', sc: '60.0923182', st: '46.6975840', pwd: '0.0018700', accent: '#14b8a6', chipBg: 'linear-gradient(135deg, #0d9488, #0f766e)' },
+  { year: '2023', crl: '90.7788642', ews: '75.6229025', obc: '73.6114227', sc: '51.9776027', st: '37.2348772', pwd: '0.0013527', accent: '#10b981', chipBg: 'linear-gradient(135deg, #059669, #047857)' },
+  { year: '2022', crl: '88.4121383', ews: '63.1114141', obc: '67.0090297', sc: '43.0820954', st: '26.7771328', pwd: '0.0031029', accent: '#f59e0b', chipBg: 'linear-gradient(135deg, #d97706, #b45309)' },
+  { year: '2021', crl: '87.8992241', ews: '66.2214845', obc: '68.0234447', sc: '46.8825338', st: '34.6728999', pwd: '0.0096375', accent: '#f97316', chipBg: 'linear-gradient(135deg, #ea580c, #c2410c)' },
+  { year: '2020', crl: '90.3765335', ews: '70.2435518', obc: '72.8887969', sc: '50.1760245', st: '39.0696101', pwd: '0.0618524', accent: '#ec4899', chipBg: 'linear-gradient(135deg, #db2777, #be185d)' },
+  { year: '2019', crl: '89.7548849', ews: '78.2174869', obc: '74.3166557', sc: '54.0128155', st: '44.3345172', pwd: '0.1137173', accent: '#94a3b8', chipBg: 'linear-gradient(135deg, #64748b, #475569)' },
+];
+
+const QualifyingCutoffsSection = ({ isLight = false, isMobile = false }) => {
+  const gridCols = isMobile
+    ? '70px 1.25fr 1fr 1fr 1fr 1fr 1fr'
+    : '92px 1.25fr 1fr 1fr 1fr 1fr 1fr';
+
+  return (
+    <div style={{
+      marginTop: isMobile ? '2px' : '2px',
+      backgroundColor: isLight ? '#ffffff' : '#0f1c36',
+      border: isLight ? '1px solid #cbd5e1' : '1px solid rgba(148, 163, 184, 0.24)',
+      borderRadius: isMobile ? '11px' : '14px',
+      padding: isMobile ? '11px 10px' : '15px 18px',
+      boxShadow: isLight ? '0 4px 16px rgba(15, 23, 42, 0.06)' : '0 12px 28px rgba(2, 6, 23, 0.42)',
+      width: '100%',
+      boxSizing: 'border-box'
+    }}>
+      <div style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '8px',
+        marginBottom: isMobile ? '10px' : '13px'
+      }}>
+        <div>
+          <div style={{
+            fontSize: isMobile ? '12px' : '14.5px',
+            fontWeight: '800',
+            color: isLight ? '#0f172a' : '#f8fafc',
+            letterSpacing: '0.2px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px'
+          }}>
+            <span>🎯</span>
+            <span>JEE MAIN OFFICIAL QUALIFYING CUTOFFS (2019 – 2026)</span>
+          </div>
+          <div style={{
+            fontSize: isMobile ? '9.5px' : '11.5px',
+            color: isLight ? '#475569' : '#94a3b8',
+            marginTop: '2px'
+          }}>
+            Official NTA Qualifying Cutoff NTA Score (Percentile) for JEE (Advanced) Paper 1 (B.E./B.Tech)
+          </div>
+        </div>
+        <span style={{
+          backgroundColor: isLight ? '#ecfdf5' : 'rgba(16, 185, 129, 0.14)',
+          border: isLight ? '1px solid #6ee7b7' : '1px solid rgba(16, 185, 129, 0.38)',
+          color: isLight ? '#047857' : '#6ee7b7',
+          fontSize: isMobile ? '9.5px' : '11px',
+          fontWeight: '700',
+          padding: isMobile ? '3px 8px' : '4px 10px',
+          borderRadius: '999px',
+          whiteSpace: 'nowrap'
+        }}>
+          ✓ Verified Official NTA Data
+        </span>
+      </div>
+
+      <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <div style={{ minWidth: isMobile ? '630px' : '100%' }}>
+          {/* Category Gradient Pill Headers */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: gridCols,
+            gap: isMobile ? '5px' : '8px',
+            marginBottom: '8px'
+          }}>
+            {QUALIFYING_CUTOFF_CATEGORIES.map((cat) => (
+              <div
+                key={cat.key}
+                style={{
+                  background: cat.gradient || (isLight ? '#e2e8f0' : '#334155'),
+                  color: cat.gradient ? '#ffffff' : (isLight ? '#1e293b' : '#e2e8f0'),
+                  border: cat.gradient ? 'none' : (isLight ? '1px solid #cbd5e1' : '1px solid #475569'),
+                  textAlign: 'center',
+                  padding: isMobile ? '6px 4px' : '8px 6px',
+                  borderRadius: '999px',
+                  fontSize: isMobile ? '10px' : '11.5px',
+                  fontWeight: '800',
+                  letterSpacing: '0.2px',
+                  boxShadow: cat.gradient ? '0 3px 10px rgba(2, 6, 23, 0.18)' : 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  whiteSpace: 'nowrap'
+                }}
+              >
+                {cat.label}
+              </div>
+            ))}
+          </div>
+
+          {/* Year-Wise Rows */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: isMobile ? '5px' : '6px' }}>
+            {JEE_MAIN_OFFICIAL_QUALIFYING_CUTOFFS.map((row, rIdx) => (
+              <div
+                key={row.year}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: gridCols,
+                  gap: isMobile ? '5px' : '8px',
+                  alignItems: 'center',
+                  backgroundColor: isLight
+                    ? (rIdx % 2 === 0 ? '#f8fafc' : '#ffffff')
+                    : (rIdx % 2 === 0 ? 'rgba(30, 41, 59, 0.55)' : 'rgba(15, 23, 42, 0.65)'),
+                  border: isLight ? '1px solid #e2e8f0' : '1px solid rgba(148, 163, 184, 0.14)',
+                  borderLeft: `3px solid ${row.accent}`,
+                  borderRadius: '10px',
+                  padding: isMobile ? '5px 0' : '7px 0'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                  <span style={{
+                    background: row.chipBg,
+                    color: '#ffffff',
+                    minWidth: isMobile ? '50px' : '64px',
+                    padding: isMobile ? '3px 8px' : '4px 12px',
+                    borderRadius: '8px',
+                    fontSize: isMobile ? '11px' : '12.5px',
+                    fontWeight: '800',
+                    textAlign: 'center',
+                    boxShadow: row.year === '2026' ? '0 2px 8px rgba(37, 99, 235, 0.32)' : 'none'
+                  }}>
+                    {row.year}
+                  </span>
+                </div>
+                {['crl', 'ews', 'obc', 'sc', 'st', 'pwd'].map((k) => (
+                  <div
+                    key={k}
+                    style={{
+                      textAlign: 'center',
+                      fontSize: isMobile ? '11px' : '13px',
+                      fontWeight: k === 'crl' ? '800' : '600',
+                      color: isLight ? (k === 'crl' ? '#0f172a' : '#1e293b') : (k === 'crl' ? '#ffffff' : '#f1f5f9'),
+                      fontVariantNumeric: 'tabular-nums',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {row[k]}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div style={{
+        marginTop: '10px',
+        display: 'flex',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: '6px 16px',
+        fontSize: isMobile ? '9px' : '10.5px',
+        color: isLight ? '#64748b' : '#94a3b8'
+      }}>
+        <span>Source: National Testing Agency (nta.ac.in / jeemain.nta.nic.in)</span>
+        <span>Note: Above percentiles are for JEE (Advanced) eligibility; JoSAA NIT/IIIT/GFTI admission depends on Ranks.</span>
+      </div>
+    </div>
+  );
+};
+
 const ReportTabSwitcher = ({ reportTab, setReportTab, totalQsCount, isMobile, inlineHeader = false, isLight = false }) => (
   <div style={inlineHeader ? {
     display: 'flex',
@@ -1917,6 +2104,14 @@ const FaqAccordion = () => {
     {
       q: "What is included in the AP & TG EAPCET Colleges Directory & Seat Pathways Guide?",
       a: "You can browse AP EAPCET (APSCHE) and TG EAPCET (TGCHE) engineering colleges with EAPCET codes, official college websites, district/branch filters, 70% Cat-A Convener vs 30% Cat-B Management (JEE Main / EAPCET / IPE %) splits, Boys/Girls reservation cutoffs, and all 6 admission pathways (Convener, Cat-B/NRI, Spot, Sliding, ECET, and Minority/Univ tracks)."
+    },
+    {
+      q: "Are the Official JEE Main Qualifying Cutoffs (2019–2026) shown in the result?",
+      a: "Yes! Every scorecard report displays the verified official NTA category-wise qualifying cutoff percentiles from 2019 to 2026 (CRL, GEN-EWS, OBC-NCL, SC, ST, and PwD/PwBD) — including 2026 CRL (93.4123549), GEN-EWS (82.4164528), OBC-NCL (80.9232583), SC (63.9172792), ST (52.0174712), and PwBD (0.0023186) — right below your marks summary."
+    },
+    {
+      q: "What is the difference between JEE Main Qualifying Cutoff and JoSAA Admission Cutoff?",
+      a: "The NTA Qualifying Cutoff percentile only determines eligibility to register for JEE (Advanced). Actual seat allotment into IITs, NITs, IIITs, and GFTIs via JoSAA depends on your CRL / Category Rank, Home State vs Other State quota, Gender pool, and program-wise closing ranks."
     }
   ];
 
@@ -1930,8 +2125,12 @@ const FaqAccordion = () => {
     { icon: '🏛️', accent: '#4338ca' },
     { icon: '🎓', accent: '#db2777' },
     { icon: '💡', accent: '#0ea5e9' },
-    { icon: '🗺️', accent: '#059669' }
+    { icon: '🗺️', accent: '#059669' },
+    { icon: '📈', accent: '#6366f1' },
+    { icon: '🏆', accent: '#f43f5e' }
   ];
+
+  const halfCount = Math.ceil(faqs.length / 2);
 
   return (
     <section style={{ width: '100%', padding: '14px 4% 48px 4%', display: 'flex', justifyContent: 'center', boxSizing: 'border-box' }}>
@@ -2038,14 +2237,14 @@ const FaqAccordion = () => {
           Frequently Asked Questions (FAQs)
         </h2>
         <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#64748b', fontWeight: 600 }}>
-          Quick answers about JEE Main scores, Question Solutions, JoSAA &amp; AP/TG EAPCET Colleges
+          Quick answers about JEE Main scores, Qualifying Cutoffs, Question Solutions, JoSAA &amp; AP/TG EAPCET Colleges
         </p>
       </div>
       <div className="faq-cols-grid">
-        {[faqs.slice(0, 5), faqs.slice(5)].map((colItems, colIdx) => (
+        {[faqs.slice(0, halfCount), faqs.slice(halfCount)].map((colItems, colIdx) => (
           <div key={colIdx} className="faq-col-stack">
             {colItems.map((faq, localIdx) => {
-              const idx = colIdx === 0 ? localIdx : localIdx + 5;
+              const idx = colIdx === 0 ? localIdx : localIdx + halfCount;
               const isOpen = openIdx === idx;
               const meta = faqMeta[idx] || { icon: '❓', accent: '#2563eb' };
               return (
@@ -4248,6 +4447,8 @@ function App() {
                     </span>
                   </div>
 
+                  <QualifyingCutoffsSection isLight={viewerTheme === 'light'} isMobile />
+
                   {(() => {
                     const showLegacyQidList = false;
                     return showLegacyQidList && (
@@ -4500,7 +4701,7 @@ function App() {
                 />
                 </div>
               ) : (
-              <div style={{ padding: isDownload ? '15px 25px' : '12px 24px 16px', flex: 1, width: '100%', maxWidth: isDownload ? undefined : '1220px', margin: isDownload ? undefined : '0 auto', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: isDownload ? 'flex-start' : 'center', gap: isDownload ? undefined : '11px' }}>
+              <div style={{ padding: isDownload ? '15px 25px' : '16px 24px 24px', flex: 1, width: '100%', maxWidth: isDownload ? undefined : '1220px', margin: isDownload ? undefined : '0 auto', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', gap: isDownload ? undefined : '11px' }}>
                 {/* Student Info */}
                 <div style={{ 
                   display: isDownload ? 'flex' : 'grid', 
@@ -4644,6 +4845,10 @@ function App() {
                       View All {totalQsCount} Questions →
                     </span>
                   </div>
+                )}
+
+                {!isDownload && (
+                  <QualifyingCutoffsSection isLight={isLight} />
                 )}
 
                 {showLegacyQidList && (
